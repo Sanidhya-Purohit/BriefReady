@@ -635,8 +635,8 @@ export default function BriefReadyPage() {
 
         {/* Split-Pane Studio Desk */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          {/* LEFT PANE */}
-          <div className="no-print space-y-4 lg:col-span-5 lg:sticky lg:top-[76px]">
+          {/* LEFT PANE — scrolls independently of the right pane on desktop */}
+          <div className="no-print space-y-4 lg:col-span-5 lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] lg:overflow-y-auto lg:pr-1.5 lg:pb-4">
             <SourcePane
               rawInput={rawInput}
               onRawInputChange={setRawInput}
@@ -654,18 +654,19 @@ export default function BriefReadyPage() {
               onLoadSample={handleLoadSample}
               errorMessage={errorMessage}
               selectedSampleId={selectedSampleId}
+              betweenSlot={
+                analysis ? (
+                  <FollowUpPanel
+                    followUpInput={followUpInput}
+                    onFollowUpInputChange={setFollowUpInput}
+                    isResolving={isResolving}
+                    onResolve={handleResolveFollowUp}
+                    lastDiff={lastDiff}
+                    showSampleReplyButton={showSampleReplyButton}
+                  />
+                ) : null
+              }
             />
-
-            {analysis && (
-              <FollowUpPanel
-                followUpInput={followUpInput}
-                onFollowUpInputChange={setFollowUpInput}
-                isResolving={isResolving}
-                onResolve={handleResolveFollowUp}
-                lastDiff={lastDiff}
-                showSampleReplyButton={showSampleReplyButton}
-              />
-            )}
           </div>
 
           {/* RIGHT PANE */}

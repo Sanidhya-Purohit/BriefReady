@@ -48,6 +48,7 @@ interface SourcePaneProps {
   onLoadSample: (sample: SampleRequest) => void;
   errorMessage: string | null;
   selectedSampleId: string | null;
+  betweenSlot?: React.ReactNode;
 }
 
 const SAMPLE_META: Record<
@@ -134,6 +135,7 @@ export function SourcePane({
   onLoadSample,
   errorMessage,
   selectedSampleId,
+  betweenSlot,
 }: SourcePaneProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const markRef = useRef<HTMLElement | null>(null);
@@ -495,6 +497,9 @@ export function SourcePane({
           </div>
         </div>
       )}
+
+      {/* Follow-up Reply slot sits right above Original wording for quick access */}
+      {betweenSlot}
 
       {/* Pinned Evidence Paper Clipping Viewer (after analysis) */}
       {analysis && (

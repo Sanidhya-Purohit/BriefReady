@@ -1,15 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Check,
-  Copy,
-  Eye,
-  FileText,
-  Mail,
-  MessageCircle,
-  Pencil,
-} from "lucide-react";
+import { Check, Copy, Eye, Mail, MessageCircle, Pencil } from "lucide-react";
 import { buildSafeMailtoUrl } from "@/lib/core/exportUtils";
 import {
   composeClientReply,
@@ -62,20 +54,17 @@ export function ReplyStudioTab({
 
   return (
     <div className="space-y-4">
-      {/* Main Studio Card */}
       <div className="paper-card rounded-2xl p-5 space-y-4">
-        {/* Controls Row */}
+        {/* Controls Row: Only Email & WhatsApp */}
         <div className="flex flex-wrap items-end justify-between gap-3">
-          {/* Channel Switcher */}
           <div className="space-y-1.5">
             <span className="block text-[10.5px] font-bold uppercase tracking-wider text-ink-subtle">
-              Format
+              Send via
             </span>
             <div className="inline-flex rounded-full border border-line bg-surface-warm p-1">
               {[
                 { key: "email" as const, label: "Email", icon: Mail },
-                { key: "dm" as const, label: "WhatsApp / Slack", icon: MessageCircle },
-                { key: "proposal" as const, label: "Proposal", icon: FileText },
+                { key: "dm" as const, label: "WhatsApp", icon: MessageCircle },
               ].map((opt) => {
                 const Icon = opt.icon;
                 const active = channel === opt.key;
@@ -84,24 +73,20 @@ export function ReplyStudioTab({
                     key={opt.key}
                     type="button"
                     onClick={() => setChannel(opt.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                       active
                         ? "bg-ink text-surface shadow-xs"
                         : "text-ink-muted hover:text-ink"
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">{opt.label}</span>
-                    <span className="sm:hidden">
-                      {opt.key === "dm" ? "Chat" : opt.key === "email" ? "Email" : "Note"}
-                    </span>
+                    <span>{opt.label}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Tone Switcher */}
           <div className="space-y-1.5">
             <span className="block text-[10.5px] font-bold uppercase tracking-wider text-ink-subtle">
               Tone
@@ -139,7 +124,9 @@ export function ReplyStudioTab({
               type="button"
               onClick={() => setViewMode("preview")}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
-                viewMode === "preview" ? "bg-surface text-ink shadow-xs" : "text-ink-subtle hover:text-ink"
+                viewMode === "preview"
+                  ? "bg-surface text-ink shadow-xs"
+                  : "text-ink-subtle hover:text-ink"
               }`}
             >
               <Eye className="h-3 w-3" aria-hidden="true" />
@@ -149,7 +136,9 @@ export function ReplyStudioTab({
               type="button"
               onClick={() => setViewMode("edit")}
               className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
-                viewMode === "edit" ? "bg-surface text-ink shadow-xs" : "text-ink-subtle hover:text-ink"
+                viewMode === "edit"
+                  ? "bg-surface text-ink shadow-xs"
+                  : "text-ink-subtle hover:text-ink"
               }`}
             >
               <Pencil className="h-3 w-3" aria-hidden="true" />
@@ -158,19 +147,20 @@ export function ReplyStudioTab({
           </div>
 
           <span className="text-[11px] text-ink-subtle">
-            {Math.min(selectedCount, 5)} questions included{isDirty ? " · edited" : ""}
+            {Math.min(selectedCount, 5)}{" "}
+            {Math.min(selectedCount, 5) === 1 ? "question" : "questions"}
+            {isDirty ? " · edited" : ""}
           </span>
         </div>
 
         {/* Realistic Preview Frame OR Editable Textarea */}
         {viewMode === "preview" ? (
           channel === "dm" ? (
-            /* Sleek Mobile Chat Bubble Preview */
             <div className="rounded-2xl border border-line bg-[#EFEAE2] p-4 sm:p-5">
               <div className="mx-auto max-w-md space-y-2">
                 <div className="text-center">
-                  <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] font-medium text-ink-muted shadow-xs">
-                    Ready to send
+                  <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[10px] font-medium text-ink-muted shadow-xs">
+                    WhatsApp preview
                   </span>
                 </div>
                 <div className="ml-auto rounded-2xl rounded-tr-sm bg-[#DCF8C6] px-4 py-3 text-[13px] leading-relaxed text-[#142214] shadow-xs whitespace-pre-wrap">
@@ -183,21 +173,14 @@ export function ReplyStudioTab({
               </div>
             </div>
           ) : (
-            /* Crisp Stationery Email / Proposal Preview */
             <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xs">
-              <div className="border-b border-line bg-surface-warm px-5 py-3 space-y-1.5 text-xs">
+              <div className="border-b border-line bg-surface-warm px-5 py-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="w-16 text-ink-subtle">To</span>
-                  <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-medium text-ink-muted">
-                    Client
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-16 text-ink-subtle">Subject</span>
+                  <span className="w-14 text-ink-subtle">Subject</span>
                   <span className="font-semibold text-ink">{subject}</span>
                 </div>
               </div>
-              <div className="px-5 py-4 text-[13.5px] leading-[1.68] text-ink whitespace-pre-wrap">
+              <div className="px-5 py-4 text-[13.5px] leading-[1.7] text-ink whitespace-pre-wrap">
                 {messageBody}
               </div>
             </div>
@@ -228,26 +211,28 @@ export function ReplyStudioTab({
               id="reply-message-body"
               value={messageBody}
               onChange={(e) => setBodyDraft({ key: draftKey, value: e.target.value })}
-              rows={12}
+              rows={11}
               className="w-full resize-y rounded-xl border border-line bg-surface-warm px-4 py-3 text-[13px] leading-relaxed text-ink focus:border-brand focus:bg-surface focus:outline-none"
             />
           </div>
         )}
 
-        {/* Action Buttons */}
+        {/* Action Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
           <span className="text-[11.5px] text-ink-subtle">
-            Capped at 5 questions so clients actually reply
+            Ready to send as-is — no fill-in blanks
           </span>
 
           <div className="flex items-center gap-2">
-            <a
-              href={mailtoUrl}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-surface-warm"
-            >
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-              Open in Mail
-            </a>
+            {channel === "email" && (
+              <a
+                href={mailtoUrl}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-surface-warm"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                Open in Mail
+              </a>
+            )}
             <button
               type="button"
               onClick={handleCopy}
@@ -269,15 +254,15 @@ export function ReplyStudioTab({
         </div>
       </div>
 
-      {/* Question Picker */}
+      {/* Question Picker — clean, no quiz options */}
       {analysis.clientQuestions.length > 0 && (
         <section className="paper-card rounded-2xl p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-1">
             <h3 className="text-xs font-bold text-ink">
-              Choose which questions to include
+              Choose which questions to ask
             </h3>
             <span className="text-[11px] text-ink-subtle">
-              Key items ranked first
+              Up to 5 included at once
             </span>
           </div>
 
@@ -285,34 +270,27 @@ export function ReplyStudioTab({
             {analysis.clientQuestions.map((q) => (
               <li
                 key={q.id}
-                className="flex items-start gap-3 bg-surface px-3.5 py-2.5 transition hover:bg-surface-warm/60"
+                className="flex items-center gap-3 bg-surface px-3.5 py-2.5 transition hover:bg-surface-warm/60"
               >
                 <input
                   type="checkbox"
                   checked={q.includeInReply}
                   onChange={() => onToggleQuestion(q.id)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded accent-[#D9462F]"
+                  className="h-4 w-4 shrink-0 rounded accent-[#D9462F]"
                   aria-label={`Include question: ${q.question}`}
                 />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
-                        q.priority === "Blocker"
-                          ? "border-missing-border bg-missing-bg text-missing-fg"
-                          : "border-unclear-border bg-unclear-bg text-unclear-fg"
-                      }`}
-                    >
-                      {q.priority === "Blocker" ? "Key" : "Optional"}
-                    </span>
-                    <span className="text-xs font-semibold text-ink">{q.question}</span>
-                  </div>
-                  {q.options.length > 0 && (
-                    <p className="text-[11px] text-ink-subtle">
-                      {q.options.map((o) => o.replace(/^[A-D]\)\s*/i, "")).join("  ·  ")}
-                    </p>
-                  )}
-                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                    q.priority === "Blocker"
+                      ? "border-missing-border bg-missing-bg text-missing-fg"
+                      : "border-unclear-border bg-unclear-bg text-unclear-fg"
+                  }`}
+                >
+                  {q.priority === "Blocker" ? "Key" : "Optional"}
+                </span>
+                <span className="min-w-0 flex-1 text-xs font-medium text-ink">
+                  {q.question}
+                </span>
               </li>
             ))}
           </ul>
