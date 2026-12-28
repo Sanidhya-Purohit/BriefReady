@@ -15,7 +15,7 @@ export const AMBIGUITY_LEXICON: AmbiguityLexiconEntry[] = [
     term: "modern",
     category: "aesthetic",
     riskExplanation:
-      '"Modern" is subjective — could mean minimalist editorial, glassmorphism, bold brutalist, or dark SaaS. Agree on 2–3 reference links before design.',
+      '"Modern" means different things to everyone. Ask for 2–3 example sites before designing.',
   },
   {
     term: "simple",
@@ -27,19 +27,19 @@ export const AMBIGUITY_LEXICON: AmbiguityLexiconEntry[] = [
     term: "clean",
     category: "aesthetic",
     riskExplanation:
-      '"Clean" gives no layout, typography, or density rules. Share visual references to avoid subjective redesign loops.',
+      '"Clean" gives no guidance on layout density or typography. A quick reference link avoids rework.',
   },
   {
     term: "asap",
     category: "timeline",
     riskExplanation:
-      '"ASAP" has no calendar date — risks conflicting urgency expectations and unpaid rush hours.',
+      '"ASAP" leaves urgency unspoken and invites rush-hour surprises. Confirm a calendar deadline.',
   },
   {
     term: "quickly",
     category: "timeline",
     riskExplanation:
-      '"Quickly" could mean 3 days or 3 weeks. Pin down a concrete delivery date before committing.',
+      '"Quickly" could mean three days or three weeks. Lock in a real target date before starting.',
   },
   {
     term: "fast",

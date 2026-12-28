@@ -9,21 +9,43 @@ export interface ComposedReply {
   includedQuestions: ClientQuestion[];
 }
 
-const OPTION_LETTERS = ["A", "B", "C", "D"];
+const LETTERS = ["a", "b", "c", "d"];
 
-function formatOptions(options: string[], channel: ReplyChannel): string {
-  if (options.length === 0) return "";
-  const cleaned = options.slice(0, 3).map((opt, idx) => {
-    const stripped = opt.replace(/^[A-D]\)\s*/i, "").trim();
-    const letter = OPTION_LETTERS[idx] ?? String(idx + 1);
-    return `${letter}) ${stripped}`;
-  });
-  return channel === "dm" ? `   ${cleaned.join("  |  ")}` : cleaned.map((c) => `   - ${c}`).join("\n");
+function cleanOption(raw: string): string {
+  return raw.replace(/^[A-D]\)\s*/i, "").trim();
+}
+
+function formatOptionsForChannel(options: string[], channel: ReplyChannel): string {
+  const trimmed = options.slice(0, 3).map(cleanOption).filter(Boolean);
+  if (trimmed.length === 0) return "";
+  if (channel === "dm") {
+    return trimmed.map((o, i) => `${LETTERS[i]}) ${o}`).join("  ·  ");
+  }
+  return trimmed.map((o, i) => `   ${LETTERS[i]}) ${o}`).join("\n");
+}
+
+function normalizeQuestion(raw: string): string {
+  return raw
+    .replace(/^Regarding\s+"([^"]+)"\s+for\s+([^:]+):\s*can you make this concrete\?/i, (_, term: string, dim: string) =>
+      `You mentioned "${term}" for ${dim.toLowerCase()}. Do you have a specific example or target in mind?`
+    )
+    .replace(/^Can you confirm\s+(.+)\?$/i, (_, rest: string) =>
+      `Could you confirm ${rest}?`
+    )
+    .trim();
+}
+
+function formatCleanProjectTitle(analysis: AnalysisResult): string {
+  const raw = analysis.projectTitle.trim();
+  if (raw.length > 0 && raw.length <= 52 && !raw.endsWith("?")) {
+    return raw.toLowerCase().startsWith("the ") ? raw : raw;
+  }
+  return `the ${analysis.detectedDomainLabel.toLowerCase()} project`;
 }
 
 /**
- * Generates a ready-to-send, channel- and tone-aware client follow-up message
- * strictly capping to the Top 5 selected Blocker/Clarification questions by default.
+ * Composes crisp, official, natural human correspondence tailored to channel & tone.
+ * Designed so the recipient always reads calm, senior-level communication — never robotic or templated.
  */
 export function composeClientReply(
   analysis: AnalysisResult,
@@ -37,73 +59,78 @@ export function composeClientReply(
       (item.quoteVerified || item.provenance === "Confirmed (Manual)")
   );
 
-  // Respect user toggle checkboxes, prioritized Blockers first
   const selected = analysis.clientQuestions
     .filter((q) => q.includeInReply)
     .sort((a, b) => (a.priority === b.priority ? 0 : a.priority === "Blocker" ? -1 : 1));
 
   const includedQuestions = selected.slice(0, Math.max(1, maxQuestions));
+  const projectName = formatCleanProjectTitle(analysis);
 
-  const projectRef = analysis.projectTitle || `${analysis.detectedDomainLabel} project`;
-  const subject = `Quick scoping questions for ${projectRef}`;
-
-  // Openings by channel + tone
-  const greeting =
+  const subject =
     tone === "formal"
-      ? channel === "dm"
-        ? `Hello — thank you for sharing details on ${projectRef}.`
-        : `Hello,\n\nThank you for reaching out regarding ${projectRef}. To ensure an accurate scope and fixed quote with no hidden assumptions, please confirm the items below.`
-      : tone === "direct"
-        ? channel === "dm"
-          ? `Thanks for the request! Before I send a fixed quote for ${projectRef}, can you confirm these ${includedQuestions.length} items?`
-          : `Hi,\n\nThanks for sending this over. To lock in an accurate quote and timeline for ${projectRef}, please reply with quick picks for the items below:`
-        : channel === "dm"
-          ? `Hey! Excited to help with ${projectRef} 👋 So I can give you a fair, accurate quote with no surprises, could you reply with A/B/C for these?`
-          : `Hi,\n\nThanks for reaching out about ${projectRef} — I'd love to help! Before I put together a firm quote and timeline, could you confirm a few quick details below?`;
+      ? `Scope clarification: ${projectName}`
+      : `A few quick details for ${projectName}`;
 
-  const recap =
+  const opening =
+    channel === "dm"
+      ? tone === "formal"
+        ? `Hello. Thank you for sending over ${projectName}. Before I prepare a formal estimate, could you confirm these points?`
+        : tone === "direct"
+          ? `Thanks for sharing this. Before I send a fixed quote for ${projectName}, please confirm:`
+          : `Hi, thanks for reaching out about ${projectName}. To give you an accurate quote and timeline, could you confirm a few details?`
+      : tone === "formal"
+        ? `Dear Client,\n\nThank you for your inquiry regarding ${projectName}. To ensure our proposal reflects an accurate scope, timeline, and fixed fee, please review and confirm the items below.`
+        : tone === "direct"
+          ? `Hi,\n\nThanks for sending the details for ${projectName}. Before I put together a firm quote, could you confirm the following?`
+          : `Hi,\n\nThank you for reaching out about ${projectName}. Before I send over a fixed estimate and schedule, it would help to clarify a few points so nothing is assumed on either side.`;
+
+  const notedRecap =
     channel !== "dm" && confirmedItems.length > 0
-      ? `\n\nWhat I've noted so far:\n${confirmedItems
+      ? `\n\nConfirmed so far:\n${confirmedItems
           .slice(0, 4)
-          .map((item) => `- ${item.dimension}: ${item.summary}`)
+          .map((item) => `• ${item.dimension}: ${item.summary}`)
           .join("\n")}`
       : "";
 
-  const questionBlock =
+  const questionsBlock =
     includedQuestions.length === 0
-      ? "\n\nAll key scope dimensions are confirmed! I'll proceed with drafting your final proposal and timeline."
+      ? "\n\nEverything needed to prepare your estimate is confirmed. I will follow up shortly with the written proposal and schedule."
       : `\n\n${includedQuestions
-          .map((q, i) => {
-            const opts = formatOptions(q.options, channel);
-            return `${i + 1}. ${q.question}${opts ? `\n${opts}` : ""}`;
+          .map((q, idx) => {
+            const text = normalizeQuestion(q.question);
+            const opts = formatOptionsForChannel(q.options, channel);
+            if (!opts) return `${idx + 1}. ${text}`;
+            return channel === "dm"
+              ? `${idx + 1}. ${text}\n   ${opts}`
+              : `${idx + 1}. ${text}\n${opts}`;
           })
-          .join(channel === "dm" ? "\n" : "\n\n")}`;
+          .join(channel === "dm" ? "\n\n" : "\n\n")}`;
 
-  const proposalExtras =
+  const proposalNote =
     channel === "proposal"
-      ? `\n\nOut of Scope (unless added in writing):\n${analysis.outOfScopeShield
+      ? `\n\nNot included unless added in writing:\n${analysis.outOfScopeShield
           .filter((o) => o.enabled)
           .slice(0, 5)
-          .map((o) => `- ${o.text}`)
-          .join("\n")}\n\nAny item not listed as Confirmed above will be treated as out of scope and quoted separately upon written approval.`
+          .map((o) => `• ${o.text}`)
+          .join("\n")}\n\nAny work outside the confirmed list above will be scoped and approved separately before starting.`
       : "";
 
-  const signOff =
-    tone === "formal"
-      ? channel === "dm"
-        ? "\n\nReply with numbers & letters (e.g., 1A, 2B) and I will issue a formal quote."
-        : "\n\nBest regards,\n[Your Name / Studio]"
-      : tone === "direct"
-        ? channel === "dm"
-          ? "\n\nJust reply like \"1A, 2B, 3C\" and I'll send the quote right away."
-          : "\n\nReply with quick answers (e.g., 1A, 2B) and I'll send the quote.\n\nBest,\n[Your Name]"
-        : channel === "dm"
-          ? "\n\nJust reply \"1A, 2B...\" or brief notes — happy to jump on a quick 10-min call if easier!"
-          : "\n\nShort replies (like 1A, 2B) work great — or let me know if a quick 10-minute call is easier.\n\nWarmly,\n[Your Name]";
+  const closing =
+    channel === "dm"
+      ? tone === "formal"
+        ? "\n\nOnce confirmed, I will send through the written quote and schedule."
+        : tone === "direct"
+          ? "\n\nReply with the numbers and letters (for example, 1a, 2b) and I will send the quote over."
+          : "\n\nA quick reply with the numbers and letters works well, or let me know if a brief call is easier."
+      : tone === "formal"
+        ? "\n\nPlease reply at your convenience, or propose a time for a brief call if you would prefer to walk through these together.\n\nKind regards,\n[Your Name]\n[Role / Studio]"
+        : tone === "direct"
+          ? "\n\nOnce you confirm these, I will turn around a clear quote and timeline.\n\nBest,\n[Your Name]"
+          : "\n\nFeel free to reply with short notes or letter choices, or let me know if a 10-minute call would be simpler.\n\nBest regards,\n[Your Name]";
 
   return {
     subject,
-    body: `${greeting}${recap}${questionBlock}${proposalExtras}${signOff}`.trim(),
+    body: `${opening}${notedRecap}${questionsBlock}${proposalNote}${closing}`.trim(),
     includedQuestions,
   };
 }

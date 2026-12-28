@@ -59,8 +59,8 @@ export function calculateReadiness(auditItems: AuditItem[]): ReadinessMetrics {
       totalDimensions,
       unresolvedBlockers,
       gate: "do_not_quote",
-      gateLabel: `Do Not Quote Yet — ${unresolvedBlockers} ${unresolvedBlockers === 1 ? "Blocker" : "Blockers"} Unresolved`,
-      gateDetail: `${confirmedCount}/${totalDimensions} dimensions verified. Resolve blocker gaps before sending a fixed quote.`,
+      gateLabel: `Hold quote · ${unresolvedBlockers} key ${unresolvedBlockers === 1 ? "item" : "items"} open`,
+      gateDetail: `${confirmedCount} of ${totalDimensions} areas confirmed. Clear the key gaps before sending a fixed price.`,
     };
   }
 
@@ -73,8 +73,8 @@ export function calculateReadiness(auditItems: AuditItem[]): ReadinessMetrics {
       totalDimensions,
       unresolvedBlockers,
       gate: "do_not_quote",
-      gateLabel: `Do Not Quote Yet — ${score}% Verified Scope`,
-      gateDetail: `${confirmedCount}/${totalDimensions} dimensions verified. Readiness must reach at least 70% to reduce rework risk.`,
+      gateLabel: `Hold quote · ${score}% confirmed`,
+      gateDetail: `${confirmedCount} of ${totalDimensions} areas confirmed. Aim for at least 70% before committing to a price.`,
     };
   }
 
@@ -87,11 +87,11 @@ export function calculateReadiness(auditItems: AuditItem[]): ReadinessMetrics {
       totalDimensions,
       unresolvedBlockers,
       gate: "almost_ready",
-      gateLabel: "Almost Ready — Minor Clarifications",
+      gateLabel: "Almost ready · few details left",
       gateDetail:
         unresolvedBlockers > 0
-          ? `${confirmedCount}/${totalDimensions} verified, ${unresolvedBlockers} blocker${unresolvedBlockers === 1 ? "" : "s"} left to confirm.`
-          : `${confirmedCount}/${totalDimensions} verified. Confirm remaining minor items before final sign-off.`,
+          ? `${confirmedCount} of ${totalDimensions} confirmed, with ${unresolvedBlockers} key ${unresolvedBlockers === 1 ? "item" : "items"} left.`
+          : `${confirmedCount} of ${totalDimensions} confirmed. Worth clarifying the remaining notes first.`,
     };
   }
 
@@ -103,11 +103,11 @@ export function calculateReadiness(auditItems: AuditItem[]): ReadinessMetrics {
     totalDimensions,
     unresolvedBlockers,
     gate: "safe_to_quote",
-    gateLabel: "Safe to Quote",
+    gateLabel: "Ready to quote",
     gateDetail:
       unresolvedBlockers === 0
-        ? `${confirmedCount}/${totalDimensions} dimensions verified with zero open blockers.`
-        : `${confirmedCount}/${totalDimensions} verified (${unresolvedBlockers} minor blocker noted — confirm in proposal).`,
+        ? `${confirmedCount} of ${totalDimensions} areas confirmed with no open blockers.`
+        : `${confirmedCount} of ${totalDimensions} confirmed. Note the last open item in your quote.`,
   };
 }
 
@@ -184,8 +184,8 @@ export function computeFollowUpDiff(
   const count = resolvedDimensions.length;
   const summaryText =
     count > 0
-      ? `${count} ${count === 1 ? "dimension" : "dimensions"} resolved: Readiness ${prevMetrics.score}% → ${nextMetrics.score}%`
-      : `No new dimensions confirmed yet (${prevMetrics.score}% → ${nextMetrics.score}%). Review open blockers below.`;
+      ? `${count} more ${count === 1 ? "item" : "items"} confirmed (${prevMetrics.score}% → ${nextMetrics.score}%)`
+      : `No new items confirmed yet (${prevMetrics.score}% → ${nextMetrics.score}%).`;
 
   return {
     previousScore: prevMetrics.score,

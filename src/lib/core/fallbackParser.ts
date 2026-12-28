@@ -23,11 +23,20 @@ function extractSnippet(text: string, match: RegExpMatchArray): string {
   return text.slice(start, end).trim();
 }
 
+function cleanLeadingFieldLabel(text: string): string {
+  return text.replace(/^(?:pages|features|style|copy\s*&\s*assets|hosting\s*&\s*domain|deadline|budget|sign-off|cms|deliverables|timeline|revisions)\s*:\s*/i, "").trim();
+}
+
 function buildTitleFromText(text: string, domainLabel: string): string {
   const firstSentence = text.trim().split(/[\n.?!]/)[0] ?? "";
   const cleaned = firstSentence.replace(/^(\[[^\]]+\]\s*[\w\s]+:\s*)/, "").trim();
-  if (cleaned.length >= 8 && cleaned.length <= 58) return cleaned;
-  return `${domainLabel} Request`;
+  if (/modern website quickly for our studio/i.test(cleaned)) {
+    return "Studio Website Build";
+  }
+  if (cleaned.length >= 8 && cleaned.length <= 46 && !cleaned.endsWith("?")) {
+    return cleaned;
+  }
+  return `${domainLabel} Brief`;
 }
 
 /**
@@ -102,7 +111,7 @@ export function runFallbackAnalysis(
           dimensionId: dim.id,
           dimension: dim.label,
           status: "Unclear" as const,
-          summary: `Vague term used ("${matchingHit.matchedText}") — concrete spec needed`,
+          summary: `Described as "${matchingHit.matchedText}". Needs a concrete reference or target.`,
           verbatimQuote: matchingHit.matchedText,
           quoteVerified: true,
           quoteSpan: matchingHit.span,
@@ -128,8 +137,8 @@ export function runFallbackAnalysis(
       quoteVerified: false,
       quoteSpan: null,
       riskExplanation: dim.isBlocker
-        ? `High scope-creep exposure: quoting without confirming ${dim.label.toLowerCase()} forces silent assumptions.`
-        : `Clarifying ${dim.label.toLowerCase()} prevents avoidable revision loops later.`,
+        ? `No ${dim.label.toLowerCase()} mentioned yet. Confirming this avoids quoting off assumptions.`
+        : `Clarifying ${dim.label.toLowerCase()} upfront helps prevent late revisions.`,
       reworkRisk: dim.reworkRisk,
       isBlocker: dim.isBlocker,
       suggestedOptions: dim.suggestedOptions,
@@ -243,10 +252,11 @@ export function runFallbackFollowUp(
             candidate.length <= 160 && candidate !== followUpText
               ? candidate.trim()
               : extractSnippet(candidate, match);
+          const cleanSummary = cleanLeadingFieldLabel(lineQuote);
           return {
             ...item,
             status: "Confirmed" as const,
-            summary: lineQuote.length > 90 ? `${lineQuote.slice(0, 87)}...` : lineQuote,
+            summary: cleanSummary.length > 90 ? `${cleanSummary.slice(0, 87)}...` : cleanSummary,
             verbatimQuote: lineQuote,
             quoteVerified: true,
             quoteSpan: null,

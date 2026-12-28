@@ -110,7 +110,8 @@ Strict Scoping Rules:
 6. Return one auditItem for EVERY dimension in your selected detectedDomain from the catalog below.
 7. deliverables: include ONLY deliverables explicitly confirmed in the client request.
 8. outOfScopeExtras: list realistic adjacent items NOT confirmed (e.g. SEO, copywriting, paid stock licenses, extra revisions, hosting fees, maintenance).
-9. clientQuestions: prioritize Blockers first, with 2–3 concise A/B/C suggested options per question.
+9. clientQuestions: prioritize Blockers first, with 2–3 concise options per question.
+10. Writing style: Write crisp, plain, professional English like an experienced studio producer. Avoid filler words, exclamation marks, emojis, em-dash overuse, or anything sounding automated.
 
 ${domainHint}
 

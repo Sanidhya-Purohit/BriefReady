@@ -1,16 +1,35 @@
-import type { AnalysisResult, PersistedSession } from "./schema";
+import type { AnalysisResult, PersistedSession, Provenance } from "./schema";
 import { PersistedSessionSchema } from "./schema";
 import { calculateReadiness } from "./readiness";
+
+/** Human-friendly provenance labels — never exposes internal technical/AI phrasing to clients. */
+export function formatHumanProvenance(provenance: Provenance): string {
+  switch (provenance) {
+    case "Confirmed (AI)":
+      return "From message";
+    case "Confirmed (Manual)":
+      return "Added manually";
+    case "Confirmed (Follow-Up)":
+      return "From follow-up";
+    case "Unverified Quote":
+      return "Check quote";
+    case "Needs Clarification":
+      return "Needs detail";
+    case "Not Provided":
+    default:
+      return "Not stated";
+  }
+}
 
 export function buildChangeOrderClause(analysis: AnalysisResult): string {
   const activeExclusions = analysis.outOfScopeShield.filter((item) => item.enabled);
   const listText =
     activeExclusions.length > 0
-      ? ` Specifically excluded unless quoted separately: ${activeExclusions
+      ? ` Excluded unless added in writing: ${activeExclusions
           .map((e) => e.text.toLowerCase())
           .join("; ")}.`
       : "";
-  return `Assumptions & Change-Order Notice: This brief reflects only the items explicitly marked "Confirmed" with source verification. Items listed as "To be confirmed" are excluded from the current estimate and require written approval and a separate change order or updated quote before work begins.${listText}`;
+  return `Scope Note: This estimate covers only the items confirmed above. Any item marked "To be confirmed" is excluded from the baseline quote and will be priced and approved separately before work begins.${listText}`;
 }
 
 export function exportBriefMarkdown(analysis: AnalysisResult): string {
@@ -19,38 +38,39 @@ export function exportBriefMarkdown(analysis: AnalysisResult): string {
   const checkedDeliverables = analysis.deliverablesChecklist;
 
   const lines: string[] = [
-    `# Project Brief: ${analysis.projectTitle}`,
+    `# ${analysis.projectTitle}`,
     "",
-    `- **Domain:** ${analysis.detectedDomainLabel}`,
-    `- **Scope Readiness:** ${readiness.score}% (${readiness.gateLabel})`,
-    `- **Quote Verification:** ${analysis.verificationSummary.verifiedQuotes}/${analysis.verificationSummary.totalQuotedItems} verbatim verified`,
-    `- **Generated:** ${new Date(analysis.analyzedAt).toLocaleString()}`,
+    `**Project Type:** ${analysis.detectedDomainLabel}  `,
+    `**Scope Readiness:** ${readiness.score}% (${readiness.gateLabel})  `,
+    `**Date:** ${new Date(analysis.analyzedAt).toLocaleDateString()}`,
     "",
-    "## Confirmed & Open Scope Fields",
+    "## Scope Summary",
     "",
-    "| Dimension | Specification | Status / Provenance |",
+    "| Area | Agreed Specification | Source |",
     "| :--- | :--- | :--- |",
     ...analysis.briefFields.map((f) => {
       const safeVal = f.value.replace(/\|/g, "\\|").replace(/\n/g, " ");
-      const safeProv = f.provenance.replace(/\|/g, "\\|");
+      const safeProv = formatHumanProvenance(f.provenance);
       return `| ${f.label} | ${safeVal} | ${safeProv} |`;
     }),
     "",
-    "## Deliverables Checklist",
+    "## Deliverables",
     "",
     ...(checkedDeliverables.length > 0
-      ? checkedDeliverables.map(
-          (d) => `- [${d.checked ? "x" : " "}] ${d.text} _(${d.provenance})_`
-        )
-      : ["- _No confirmed deliverables yet — confirm open blockers first._"]),
+      ? checkedDeliverables.map((d) => `- [${d.checked ? "x" : " "}] ${d.text}`)
+      : ["- Pending final confirmation from client."]),
     "",
-    "## Out-of-Scope Shield (Excluded Unless Added in Writing)",
+    "## Out of Scope",
     "",
     ...(enabledShield.length > 0
-      ? enabledShield.map((o) => `- **Excluded:** ${o.text} — ${o.reason}`)
-      : ["- _None selected._"]),
+      ? enabledShield.map((o) => `- ${o.text} — ${o.reason}`)
+      : ["- None listed."]),
     "",
     `> ${buildChangeOrderClause(analysis)}`,
+    "",
+    "---",
+    "Prepared by: _____________________  Date: __________  ",
+    "Approved by: _____________________  Date: __________",
   ];
 
   return lines.join("\n");
@@ -61,28 +81,30 @@ export function exportBriefPlainText(analysis: AnalysisResult): string {
   const enabledShield = analysis.outOfScopeShield.filter((item) => item.enabled);
 
   const lines: string[] = [
-    `PROJECT BRIEF: ${analysis.projectTitle.toUpperCase()}`,
-    `Domain: ${analysis.detectedDomainLabel}`,
-    `Scope Readiness: ${readiness.score}% — ${readiness.gateLabel}`,
-    `Quotes Verified: ${analysis.verificationSummary.verifiedQuotes}/${analysis.verificationSummary.totalQuotedItems}`,
+    analysis.projectTitle.toUpperCase(),
+    `Project Type: ${analysis.detectedDomainLabel}`,
+    `Scope Status: ${readiness.score}% — ${readiness.gateLabel}`,
+    `Date: ${new Date(analysis.analyzedAt).toLocaleDateString()}`,
     "",
-    "SCOPE SPECIFICATIONS",
-    "--------------------",
-    ...analysis.briefFields.map((f) => `- ${f.label}: ${f.value} [${f.provenance}]`),
+    "SCOPE SUMMARY",
+    "-------------",
+    ...analysis.briefFields.map(
+      (f) => `- ${f.label}: ${f.value} (${formatHumanProvenance(f.provenance)})`
+    ),
     "",
-    "DELIVERABLES CHECKLIST",
-    "----------------------",
+    "DELIVERABLES",
+    "------------",
     ...(analysis.deliverablesChecklist.length > 0
       ? analysis.deliverablesChecklist.map(
-          (d) => `[${d.checked ? "x" : " "}] ${d.text} (${d.provenance})`
+          (d) => `[${d.checked ? "x" : " "}] ${d.text}`
         )
-      : ["(No confirmed deliverables yet)"]),
+      : ["Pending final confirmation."]),
     "",
-    "OUT-OF-SCOPE SHIELD",
-    "-------------------",
+    "OUT OF SCOPE",
+    "------------",
     ...(enabledShield.length > 0
-      ? enabledShield.map((o) => `- Excluded: ${o.text} (${o.reason})`)
-      : ["(None selected)"]),
+      ? enabledShield.map((o) => `- ${o.text} (${o.reason})`)
+      : ["None listed."]),
     "",
     buildChangeOrderClause(analysis),
   ];
