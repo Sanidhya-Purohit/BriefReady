@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, Loader2, MessageSquareReply, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Loader2, MessageSquarePlus, Sparkles } from "lucide-react";
 import { SAMPLE_REQUESTS } from "@/lib/core/dimensionsLibrary";
 import { MAX_FOLLOWUP_CHARS, type FollowUpDiff } from "@/lib/core/schema";
 
@@ -25,14 +25,16 @@ export function FollowUpPanel({
 
   return (
     <section
-      className="rounded-xl border border-line bg-surface"
-      aria-label="Round-Trip Client Follow-Up Auto-Resolver"
+      className="paper-card rounded-2xl overflow-hidden"
+      aria-label="Update brief with client reply"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-warm px-4 py-3">
         <div className="flex items-center gap-2">
-          <MessageSquareReply className="h-3.5 w-3.5 text-confirmed-fg" aria-hidden="true" />
-          <h3 className="text-xs font-semibold text-ink">
-            Round-Trip: Paste Client&apos;s Reply
+          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-confirmed-bg text-confirmed-fg">
+            <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+          </div>
+          <h3 className="text-[13px] font-semibold text-ink">
+            Got a reply? Paste it here
           </h3>
         </div>
 
@@ -40,10 +42,10 @@ export function FollowUpPanel({
           <button
             type="button"
             onClick={() => onFollowUpInputChange(sampleFollowUp)}
-            className="inline-flex items-center gap-1 rounded-full border border-confirmed-border bg-confirmed-bg px-2.5 py-0.5 text-[11px] font-medium text-confirmed-fg transition hover:bg-emerald-100"
+            className="inline-flex items-center gap-1 rounded-full border border-confirmed-border bg-confirmed-bg px-2.5 py-1 text-[11px] font-semibold text-confirmed-fg transition hover:bg-[#d7efe4]"
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
-            Load Sample Client Reply
+            Try sample reply
           </button>
         )}
       </div>
@@ -53,59 +55,58 @@ export function FollowUpPanel({
           <div
             role="status"
             aria-live="polite"
-            className="rounded-lg border border-confirmed-border bg-confirmed-bg px-3 py-2.5"
+            className="rounded-xl border border-confirmed-border bg-confirmed-bg px-3.5 py-2.5 space-y-1"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-confirmed-fg">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{lastDiff.summaryText}</span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800 border border-confirmed-border shrink-0">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-confirmed-border bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-confirmed-fg">
                 <span>{lastDiff.previousScore}%</span>
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 <span>{lastDiff.newScore}%</span>
               </span>
             </div>
             {lastDiff.resolvedDimensions.length > 0 && (
-              <p className="mt-1 text-[11px] text-emerald-900/80">
-                Upgraded to <span className="font-mono font-medium">Confirmed (Follow-Up)</span>:{" "}
-                {lastDiff.resolvedDimensions.join(", ")}
+              <p className="text-[11px] text-[#0b523d]">
+                Updated: {lastDiff.resolvedDimensions.join(", ")}
               </p>
             )}
           </div>
         )}
 
         <label htmlFor="followup-reply-input" className="sr-only">
-          Paste the client&apos;s follow-up reply
+          Paste the client&apos;s follow-up message
         </label>
         <textarea
           id="followup-reply-input"
           value={followUpInput}
           onChange={(e) => onFollowUpInputChange(e.target.value.slice(0, MAX_FOLLOWUP_CHARS))}
-          placeholder="After sending your Reply Studio questions, paste the client's answer here to auto-resolve blockers without overwriting manual edits..."
+          placeholder="Paste the client's follow-up email or chat reply. Already confirmed manual edits stay untouched."
           rows={4}
-          className="w-full resize-y rounded-lg border border-line bg-canvas/70 px-3 py-2 font-mono text-[12px] leading-relaxed text-ink placeholder:text-ink-subtle/70 focus:border-confirmed-fg focus:bg-surface focus:outline-none"
+          className="w-full resize-y rounded-xl border border-line bg-surface-warm/70 px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink placeholder:text-ink-subtle/75 focus:border-confirmed-fg focus:bg-surface focus:outline-none"
         />
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] text-ink-subtle">
-            Preserves all <span className="font-mono">Confirmed (Manual)</span> decisions
+            Keeps manual edits locked
           </span>
           <button
             type="button"
             onClick={onResolve}
             disabled={isResolving || followUpInput.trim().length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 rounded-full bg-confirmed-fg px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#09553f] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {isResolving ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                Resolving...
+                Updating...
               </>
             ) : (
               <>
-                <MessageSquareReply className="h-3.5 w-3.5" aria-hidden="true" />
-                Resolve Follow-Up
+                <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Update brief
               </>
             )}
           </button>

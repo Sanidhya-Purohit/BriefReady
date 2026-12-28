@@ -2,28 +2,26 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
+  ArrowRight,
   ClipboardCheck,
-  Info,
-  MessageSquareQuote,
-  Scale,
-  ShieldCheck,
-  Sparkles,
   FileSearch,
-  AlertTriangle,
+  MessageSquareQuote,
 } from "lucide-react";
 import { AuditTab } from "@/components/AuditTab";
 import { BriefTab } from "@/components/BriefTab";
 import { DimensionMatrixModal } from "@/components/DimensionMatrixModal";
 import { FollowUpPanel } from "@/components/FollowUpPanel";
+import { HeroPreviewGraphic } from "@/components/HeroPreviewGraphic";
 import { ReadinessHeader } from "@/components/ReadinessHeader";
 import { ReplyStudioTab } from "@/components/ReplyStudioTab";
 import { SourcePane } from "@/components/SourcePane";
 import { TopNav } from "@/components/TopNav";
 import { SAMPLE_REQUESTS, type SampleRequest } from "@/lib/core/dimensionsLibrary";
 import { parseSessionBackupJson } from "@/lib/core/exportUtils";
+import { buildQuestionsFromAudit } from "@/lib/core/fallbackParser";
 import { scrubPii } from "@/lib/core/piiScrubber";
 import { buildBriefFieldsFromAudit, calculateReadiness } from "@/lib/core/readiness";
-import { buildQuestionsFromAudit } from "@/lib/core/fallbackParser";
 import {
   PersistedSessionSchema,
   type AnalysisResult,
@@ -72,6 +70,7 @@ export default function BriefReadyPage() {
   const [followUpRound, setFollowUpRound] = useState(0);
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("audit");
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isResolving, setIsResolving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -86,10 +85,9 @@ export default function BriefReadyPage() {
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 2800);
   };
 
-  // Probe server mode (gemini vs fallback) without exposing any secrets
   useEffect(() => {
     let cancelled = false;
     fetch("/api/health", { cache: "no-store" })
@@ -107,7 +105,6 @@ export default function BriefReadyPage() {
     };
   }, []);
 
-  // Rehydrate persisted localStorage session safely with Zod validation after mount
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
@@ -127,7 +124,7 @@ export default function BriefReadyPage() {
           }
         }
       } catch {
-        // Ignore malformed storage and start clean
+        // Ignore malformed storage
       } finally {
         if (!cancelled) setHydrated(true);
       }
@@ -137,7 +134,6 @@ export default function BriefReadyPage() {
     };
   }, []);
 
-  // Auto-save to localStorage
   useEffect(() => {
     if (!hydrated) return;
     try {
@@ -147,12 +143,12 @@ export default function BriefReadyPage() {
         piiMasked,
         analysis,
         lastDiff,
-        history: history.slice(-12), // cap snapshots for storage hygiene
+        history: history.slice(-12),
         savedAt: new Date().toISOString(),
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
-      // Storage quota exceeded — ignore gracefully
+      // Ignore quota errors
     }
   }, [hydrated, rawInput, piiMasked, analysis, lastDiff, history]);
 
@@ -162,7 +158,10 @@ export default function BriefReadyPage() {
   );
 
   const pushSnapshot = (reason: string, nextAnalysis: AnalysisResult) => {
-    setHistory((prev) => [...prev.slice(-11), createSnapshot(prev.length + 1, reason, nextAnalysis)]);
+    setHistory((prev) => [
+      ...prev.slice(-11),
+      createSnapshot(prev.length + 1, reason, nextAnalysis),
+    ]);
   };
 
   const handleLoadSample = (sample: SampleRequest) => {
@@ -171,32 +170,33 @@ export default function BriefReadyPage() {
     setSelectedSampleId(sample.id);
     setErrorMessage(null);
     setActiveHighlight(null);
-    showToast(`Loaded "${sample.title}"`);
+    showToast(`Loaded "${sample.pillLabel}" sample`);
   };
 
-  const handleAnalyze = async () => {
+  const runAnalysisForText = async (textInput: string, fileAttachment: AnalyzeAttachment | null) => {
     setErrorMessage(null);
     setIsAnalyzing(true);
     setActiveHighlight(null);
     setLastDiff(null);
+    setFocusedItemId(null);
 
     try {
       const textToSend = piiMasked
-        ? scrubPii(rawInput, maskHandles).scrubbedText
-        : rawInput;
+        ? scrubPii(textInput, maskHandles).scrubbedText
+        : textInput;
 
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           text: textToSend,
-          attachment: attachment ?? undefined,
+          attachment: fileAttachment ?? undefined,
         }),
       });
 
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(data?.error ?? "Analysis failed. Please try again.");
+        setErrorMessage(data?.error ?? "Could not review this brief. Please try again.");
         return;
       }
 
@@ -205,12 +205,25 @@ export default function BriefReadyPage() {
       setFollowUpRound(0);
       setFollowUpInput("");
       setActiveTab("audit");
-      setHistory([createSnapshot(1, "Initial Request", result)]);
+      setHistory([createSnapshot(1, "Initial message", result)]);
     } catch {
-      setErrorMessage("Network error while analyzing request. Please try again.");
+      setErrorMessage("Connection issue while reviewing. Please try again.");
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const handleAnalyze = () => {
+    void runAnalysisForText(rawInput, attachment);
+  };
+
+  const handleOneClickDemo = () => {
+    const first = SAMPLE_REQUESTS[0];
+    if (!first) return;
+    setRawInput(first.text);
+    setAttachment(null);
+    setSelectedSampleId(first.id);
+    void runAnalysisForText(first.text, null);
   };
 
   const handleResolveFollowUp = async () => {
@@ -236,7 +249,7 @@ export default function BriefReadyPage() {
 
       const data = await response.json();
       if (!response.ok) {
-        setErrorMessage(data?.error ?? "Could not resolve follow-up reply.");
+        setErrorMessage(data?.error ?? "Could not read that reply. Please try again.");
         return;
       }
 
@@ -247,10 +260,10 @@ export default function BriefReadyPage() {
       setFollowUpRound(nextRound);
       setFollowUpInput("");
       setActiveTab("audit");
-      pushSnapshot(`Follow-Up #${nextRound}`, updated);
+      pushSnapshot(`Reply #${nextRound}`, updated);
       showToast(diff.summaryText);
     } catch {
-      setErrorMessage("Network error while resolving follow-up.");
+      setErrorMessage("Connection issue while updating brief.");
     } finally {
       setIsResolving(false);
     }
@@ -271,8 +284,8 @@ export default function BriefReadyPage() {
         : item
     );
 
+    const target = nextItems.find((i) => i.id === itemId);
     const nextBrief = analysis.briefFields.map((field) => {
-      const target = nextItems.find((i) => i.id === itemId);
       if (target && field.dimensionId === target.dimensionId) {
         return {
           ...field,
@@ -291,45 +304,42 @@ export default function BriefReadyPage() {
       clientQuestions: buildQuestionsFromAudit(nextItems),
     };
     setAnalysis(updated);
-    pushSnapshot("Manual Confirmation", updated);
-    showToast("Marked Confirmed (Manual) — Readiness updated");
+    pushSnapshot("Manual update", updated);
+    showToast("Saved — readiness updated");
   };
 
   const handleUpdateBriefField = (fieldId: string, newValue: string) => {
     if (!analysis) return;
     const targetField = analysis.briefFields.find((f) => f.id === fieldId);
+    const isBlank =
+      newValue.trim() === "" ||
+      newValue.trim().toLowerCase() === "to be confirmed";
+
     const nextBrief = analysis.briefFields.map((f) =>
       f.id === fieldId
         ? {
             ...f,
             value: newValue,
-            provenance:
-              newValue.trim().toLowerCase() === "to be confirmed" ||
-              newValue.trim() === ""
-                ? ("Not Provided" as const)
-                : ("Confirmed (Manual)" as const),
-            quoteVerified: newValue.trim().toLowerCase() !== "to be confirmed" && newValue.trim() !== "",
+            provenance: isBlank ? ("Not Provided" as const) : ("Confirmed (Manual)" as const),
+            quoteVerified: !isBlank,
           }
         : f
     );
 
-    // Mirror inline brief edits into corresponding Audit item for score consistency
     const nextItems = targetField?.dimensionId
-      ? analysis.auditItems.map((item) => {
-          if (item.dimensionId !== targetField.dimensionId) return item;
-          const isTbc =
-            newValue.trim() === "" ||
-            newValue.trim().toLowerCase() === "to be confirmed";
-          return {
-            ...item,
-            status: isTbc ? ("Missing" as const) : ("Confirmed" as const),
-            summary: isTbc ? "To be confirmed" : newValue,
-            provenance: isTbc
-              ? ("Not Provided" as const)
-              : ("Confirmed (Manual)" as const),
-            quoteVerified: !isTbc,
-          };
-        })
+      ? analysis.auditItems.map((item) =>
+          item.dimensionId !== targetField.dimensionId
+            ? item
+            : {
+                ...item,
+                status: isBlank ? ("Missing" as const) : ("Confirmed" as const),
+                summary: isBlank ? "To be confirmed" : newValue,
+                provenance: isBlank
+                  ? ("Not Provided" as const)
+                  : ("Confirmed (Manual)" as const),
+                quoteVerified: !isBlank,
+              }
+        )
       : analysis.auditItems;
 
     setAnalysis({
@@ -405,7 +415,7 @@ export default function BriefReadyPage() {
           id: `oos_manual_${Date.now()}`,
           text,
           enabled: true,
-          reason: "Added manually to protect scope boundary.",
+          reason: "Added manually.",
         },
       ],
     });
@@ -440,7 +450,7 @@ export default function BriefReadyPage() {
       ),
     });
     setActiveHighlight(null);
-    showToast(`Restored ${snap.versionLabel} (${snap.reason})`);
+    showToast(`Restored ${snap.versionLabel}`);
   };
 
   const handleExportJson = () => {
@@ -459,10 +469,10 @@ export default function BriefReadyPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `briefready-session-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `briefready-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("Session backup downloaded");
+    showToast("Backup saved");
   };
 
   const handleImportJson = (raw: string) => {
@@ -475,9 +485,9 @@ export default function BriefReadyPage() {
       setHistory(session.history);
       setActiveHighlight(null);
       setErrorMessage(null);
-      showToast("Session backup restored");
+      showToast("Brief opened");
     } catch {
-      setErrorMessage("Invalid BriefReady .json backup file.");
+      setErrorMessage("That file isn't a valid BriefReady backup.");
     }
   };
 
@@ -491,6 +501,7 @@ export default function BriefReadyPage() {
     setHistory([]);
     setFollowUpRound(0);
     setActiveHighlight(null);
+    setFocusedItemId(null);
     setErrorMessage(null);
     setActiveTab("audit");
     try {
@@ -498,7 +509,7 @@ export default function BriefReadyPage() {
     } catch {
       // ignore
     }
-    showToast("Session cleared");
+    showToast("Desk cleared");
   };
 
   const showSampleReplyButton =
@@ -507,8 +518,16 @@ export default function BriefReadyPage() {
       analysis.detectedDomain === "web_development" &&
       /modern website quickly/i.test(analysis.extractedTranscript));
 
+  const currentStep = !analysis
+    ? 1
+    : readiness?.gate === "safe_to_quote"
+      ? 4
+      : activeTab === "reply"
+        ? 3
+        : 2;
+
   return (
-    <div className="min-h-screen bg-canvas flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <TopNav
         serverMode={serverMode}
         serverModel={serverModel}
@@ -521,25 +540,102 @@ export default function BriefReadyPage() {
         onReset={handleReset}
       />
 
-      {/* Top Fallback Notice Banner */}
+      {/* Quiet Offline Banner (only shown when actually running offline fallback) */}
       {analysis?.analysisMode === "fallback" && (
         <div className="no-print border-b border-unclear-border bg-unclear-bg">
-          <div className="mx-auto flex max-w-[1480px] flex-wrap items-center gap-2 px-4 py-2 text-xs text-amber-950 sm:px-6">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-unclear-fg" aria-hidden="true" />
-            <span className="font-semibold">
-              Running in Local Deterministic Fallback Mode
-            </span>
-            <span className="text-amber-800">
-              — {analysis.fallbackReason ?? "Set GEMINI_API_KEY in .env.local to enable live Gemini multimodal analysis."}
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 py-2 text-xs text-[#6b3d00] sm:px-7">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-unclear-fg" aria-hidden="true" />
+            <span className="font-semibold">Offline checking mode</span>
+            <span className="text-[#8a5205]">
+              — Works locally for text. Add a Gemini API key in <code className="font-mono">.env.local</code> for screenshot and PDF reading.
             </span>
           </div>
         </div>
       )}
 
-      {/* Main Split-Pane Workspace */}
-      <main className="print-container mx-auto w-full max-w-[1480px] flex-1 px-4 py-5 sm:px-6">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-          {/* LEFT PANE (40% ~ 5 cols): Source + Pinned Evidence + Round-Trip Follow-Up */}
+      <main className="print-container mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-7">
+        {/* Bold Editorial Hero Header (shown only before first brief is reviewed) */}
+        {!analysis && (
+          <div className="no-print mb-7 space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2.5">
+                <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-[42px] leading-[1.08]">
+                  Turn messy client messages into clear, ready-to-send briefs.
+                </h1>
+                <p className="text-[15px] leading-relaxed text-ink-muted">
+                  Check what is confirmed, spot vague wording before quoting, and send a calm follow-up note that sounds like you wrote it yourself.
+                </p>
+              </div>
+
+              {/* Crisp 4-Step Visual Guide */}
+              <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-[11.5px] font-medium text-ink-muted shadow-xs">
+                {["Paste message", "Check gaps", "Send note", "Quote"].map((step, idx) => (
+                  <span key={step} className="inline-flex items-center gap-1.5">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-warm font-mono text-[10px] font-bold text-ink border border-line">
+                      {idx + 1}
+                    </span>
+                    <span className={idx === 0 ? "font-semibold text-ink" : ""}>{step}</span>
+                    {idx < 3 && (
+                      <ArrowRight className="h-3 w-3 text-ink-subtle/60" aria-hidden="true" />
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Active Session Slim Step Indicator */}
+        {analysis && (
+          <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] shadow-xs">
+              {[
+                { num: 1, label: "Message" },
+                { num: 2, label: "Review gaps" },
+                { num: 3, label: "Client note" },
+                { num: 4, label: "Ready to quote" },
+              ].map((s, idx) => {
+                const done = s.num < currentStep;
+                const active = s.num === currentStep;
+                return (
+                  <span key={s.num} className="inline-flex items-center gap-1.5">
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full font-mono text-[10px] font-bold transition ${
+                        done
+                          ? "bg-confirmed-fg text-white"
+                          : active
+                            ? "bg-brand text-white"
+                            : "bg-surface-warm text-ink-subtle border border-line"
+                      }`}
+                    >
+                      {s.num}
+                    </span>
+                    <span
+                      className={
+                        active
+                          ? "font-semibold text-ink"
+                          : done
+                            ? "font-medium text-confirmed-fg"
+                            : "text-ink-subtle"
+                      }
+                    >
+                      {s.label}
+                    </span>
+                    {idx < 3 && (
+                      <span className="text-line-strong" aria-hidden="true">
+                        /
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Split-Pane Studio Desk */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+          {/* LEFT PANE */}
           <div className="no-print space-y-4 lg:col-span-5 lg:sticky lg:top-[76px]">
             <SourcePane
               rawInput={rawInput}
@@ -557,6 +653,7 @@ export default function BriefReadyPage() {
               onClearHighlight={() => setActiveHighlight(null)}
               onLoadSample={handleLoadSample}
               errorMessage={errorMessage}
+              selectedSampleId={selectedSampleId}
             />
 
             {analysis && (
@@ -571,137 +668,74 @@ export default function BriefReadyPage() {
             )}
           </div>
 
-          {/* RIGHT PANE (60% ~ 7 cols): Readiness Header + Tabbed Workspace */}
+          {/* RIGHT PANE */}
           <div className="print-container space-y-4 lg:col-span-7">
             {!analysis || !readiness ? (
-              <section className="rounded-xl border border-line bg-surface p-6 sm:p-10 space-y-7">
-                <div className="max-w-xl space-y-2.5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-cobalt/25 bg-cobalt-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-cobalt">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    Zero-Assumption Scoping Engine
-                  </span>
-                  <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px] leading-tight">
-                    Stop quoting on silent assumptions.
-                  </h1>
-                  <p className="text-sm leading-relaxed text-ink-muted">
-                    Paste a vague email, WhatsApp dump, screenshot, PDF, or DOCX on the left.
-                    BriefReady verifies every claim with exact verbatim quotes, flags vague
-                    words, marks missing decisions{" "}
-                    <span className="font-mono font-medium text-missing-fg">
-                      &ldquo;To be confirmed&rdquo;
-                    </span>
-                    , and drafts a fast A/B/C client reply.
-                  </p>
-                </div>
-
-                {/* 3 Named Pillars */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {[
-                    {
-                      icon: FileSearch,
-                      title: "Verbatim Quote Verifier",
-                      desc: "Every confirmed claim is substring-checked deterministically with click-to-highlight offsets.",
-                    },
-                    {
-                      icon: Scale,
-                      title: "Adaptive 39-Dim Matrix",
-                      desc: "Auto-detects Web, Design, Video, Mobile, or Copy/Auto and prunes irrelevant checks.",
-                    },
-                    {
-                      icon: MessageSquareQuote,
-                      title: "Round-Trip Resolver",
-                      desc: "Paste the client's reply to jump readiness scores live without losing manual edits.",
-                    },
-                  ].map((feat) => {
-                    const Icon = feat.icon;
-                    return (
-                      <div
-                        key={feat.title}
-                        className="rounded-lg border border-line bg-canvas p-4 space-y-1.5"
-                      >
-                        <Icon className="h-4 w-4 text-cobalt" aria-hidden="true" />
-                        <h2 className="text-xs font-semibold text-ink">{feat.title}</h2>
-                        <p className="text-[11.5px] leading-relaxed text-ink-muted">
-                          {feat.desc}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Quick Demo Shortcut */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line-strong bg-canvas/60 px-4 py-3">
-                  <div className="flex items-center gap-2 text-xs text-ink-muted">
-                    <Info className="h-4 w-4 shrink-0 text-cobalt" aria-hidden="true" />
-                    <span>
-                      Try Sample #1 (&ldquo;modern website quickly&rdquo;) to test the full{" "}
-                      <span className="font-mono font-semibold text-ink">
-                        Do Not Quote → Safe to Quote
-                      </span>{" "}
-                      round-trip flow.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const first = SAMPLE_REQUESTS[0];
-                      if (first) handleLoadSample(first);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    Load Sample #1
-                  </button>
-                </div>
-              </section>
+              <HeroPreviewGraphic onStartDemo={handleOneClickDemo} />
             ) : (
               <>
-                {/* Print Header (visible only when printing PDF) */}
-                <div className="print-only border-b border-ink pb-3 mb-4">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-subtle">
-                    BriefReady · Zero-Assumption Project Brief
-                  </p>
-                  <h1 className="text-2xl font-bold text-ink mt-1">
-                    {analysis.projectTitle}
-                  </h1>
-                  <p className="text-xs text-ink-muted mt-1">
-                    Domain: {analysis.detectedDomainLabel} · Scope Readiness:{" "}
-                    {readiness.score}% ({readiness.gateLabel}) · Generated:{" "}
-                    {new Date(analysis.analyzedAt).toLocaleDateString()}
-                  </p>
+                {/* Executive Studio Print Header */}
+                <div className="print-only border-b-2 border-ink pb-4 mb-5">
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-ink-subtle">
+                        Project Brief &amp; Scope Summary
+                      </p>
+                      <h1 className="font-display mt-1 text-3xl font-semibold text-ink">
+                        {analysis.projectTitle}
+                      </h1>
+                    </div>
+                    <div className="text-right text-xs text-ink-muted">
+                      <p className="font-semibold text-ink">{analysis.detectedDomainLabel}</p>
+                      <p>{new Date(analysis.analyzedAt).toLocaleDateString()}</p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="no-print">
                   <ReadinessHeader
                     analysis={analysis}
                     readiness={readiness}
+                    history={history}
                     onOpenMatrix={() => setMatrixOpen(true)}
+                    onJumpToItem={(item) => {
+                      setActiveTab("audit");
+                      setFocusedItemId(item.id);
+                      if (item.quoteSpan) {
+                        setActiveHighlight({
+                          span: item.quoteSpan,
+                          label: item.dimension,
+                          status: item.status,
+                        });
+                      }
+                      setTimeout(() => setFocusedItemId(null), 1800);
+                    }}
                   />
                 </div>
 
-                {/* Tab Bar */}
+                {/* Pill Workspace Tabs */}
                 <div
-                  className="no-print flex items-center gap-1 rounded-xl border border-line bg-surface p-1"
+                  className="no-print paper-card flex items-center gap-1 rounded-full p-1"
                   role="tablist"
-                  aria-label="Workspace tabs"
+                  aria-label="Workspace sections"
                 >
                   {[
                     {
                       key: "audit" as const,
-                      label: "Audit",
+                      label: "Review",
                       badge: `${analysis.auditItems.length}`,
                       icon: FileSearch,
                     },
                     {
                       key: "brief" as const,
-                      label: "Editable Brief & Checklist",
+                      label: "Brief & PDF",
                       badge: `${analysis.deliverablesChecklist.length}`,
                       icon: ClipboardCheck,
                     },
                     {
                       key: "reply" as const,
-                      label: "Client Reply Studio",
-                      badge: `${analysis.clientQuestions.length}`,
+                      label: "Client note",
+                      badge: `${Math.min(analysis.clientQuestions.filter((q) => q.includeInReply).length, 5)}`,
                       icon: MessageSquareQuote,
                     },
                   ].map((tab) => {
@@ -714,19 +748,19 @@ export default function BriefReadyPage() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setActiveTab(tab.key)}
-                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition ${
                           active
-                            ? "bg-ink text-white shadow-sm"
-                            : "text-ink-muted hover:bg-canvas hover:text-ink"
+                            ? "bg-ink text-surface shadow-xs"
+                            : "text-ink-muted hover:bg-surface-warm hover:text-ink"
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{tab.label}</span>
                         <span
-                          className={`hidden sm:inline rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                          className={`hidden sm:inline rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
                             active
                               ? "bg-white/15 text-white"
-                              : "bg-canvas text-ink-subtle"
+                              : "bg-surface-warm text-ink-subtle"
                           }`}
                         >
                           {tab.badge}
@@ -736,10 +770,10 @@ export default function BriefReadyPage() {
                   })}
                 </div>
 
-                {/* Active Tab Content */}
                 <div className={activeTab === "audit" ? "block" : "hidden"}>
                   <AuditTab
                     items={analysis.auditItems}
+                    focusedItemId={focusedItemId}
                     onHighlightQuote={(item, span) => {
                       setActiveHighlight({
                         span,
@@ -751,7 +785,7 @@ export default function BriefReadyPage() {
                   />
                 </div>
 
-                <div className={activeTab === "brief" ? "block print-only-force" : "hidden print-only"}>
+                <div className={activeTab === "brief" ? "block" : "hidden print-only"}>
                   <BriefTab
                     analysis={analysis}
                     onUpdateBriefField={handleUpdateBriefField}
@@ -777,19 +811,13 @@ export default function BriefReadyPage() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="no-print border-t border-line bg-surface/60 py-3">
-        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-ink-subtle sm:px-6">
-          <span>
-            BriefReady — Stateless backend + browser <span className="font-mono">localStorage</span> auto-save. Zero database, zero login.
-          </span>
-          <span className="font-mono">
-            Evidence-backed · Verbatim verified · Zero assumptions
-          </span>
+      <footer className="no-print border-t border-line bg-surface/60 py-3.5">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11.5px] text-ink-subtle sm:px-7">
+          <span>BriefReady · Saves privately in your browser</span>
+          <span>No accounts, no database, no guesswork</span>
         </div>
       </footer>
 
-      {/* Dimension Matrix Modal */}
       {analysis && (
         <DimensionMatrixModal
           open={matrixOpen}
@@ -798,12 +826,11 @@ export default function BriefReadyPage() {
         />
       )}
 
-      {/* Subtle Toast Notification */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 rounded-lg border border-ink/10 bg-ink px-3.5 py-2 text-xs font-medium text-white shadow-lg"
+          className="no-print fixed bottom-5 right-5 z-50 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-surface shadow-lg"
         >
           {toastMessage}
         </div>

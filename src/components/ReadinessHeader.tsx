@@ -1,43 +1,52 @@
 "use client";
 
 import {
-  AlertTriangle,
+  AlertCircle,
   CheckCircle2,
   Layers,
-  ShieldAlert,
   ShieldCheck,
-  XCircle,
+  ShieldAlert,
+  MinusCircle,
 } from "lucide-react";
-import type { AnalysisResult, ReadinessMetrics } from "@/lib/core/schema";
+import type {
+  AnalysisResult,
+  AuditItem,
+  ReadinessMetrics,
+  SessionSnapshot,
+} from "@/lib/core/schema";
+import { ScopeGauge } from "./ScopeGauge";
+import { DimensionMosaic } from "./DimensionMosaic";
+import { ProgressChart } from "./ProgressChart";
 
 interface ReadinessHeaderProps {
   analysis: AnalysisResult;
   readiness: ReadinessMetrics;
+  history: SessionSnapshot[];
   onOpenMatrix: () => void;
+  onJumpToItem: (item: AuditItem) => void;
 }
 
 export function ReadinessHeader({
   analysis,
   readiness,
+  history,
   onOpenMatrix,
+  onJumpToItem,
 }: ReadinessHeaderProps) {
   const gateStyles =
     readiness.gate === "safe_to_quote"
       ? {
           badge: "border-confirmed-border bg-confirmed-bg text-confirmed-fg",
-          bar: "bg-confirmed-fg",
-          icon: <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+          icon: <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />,
         }
       : readiness.gate === "almost_ready"
         ? {
-            badge: "border-unclear-border bg-unclear-bg text-amber-800",
-            bar: "bg-unclear-fg",
-            icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+            badge: "border-unclear-border bg-unclear-bg text-unclear-fg",
+            icon: <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />,
           }
         : {
             badge: "border-missing-border bg-missing-bg text-missing-fg",
-            bar: "bg-missing-fg",
-            icon: <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />,
+            icon: <MinusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />,
           };
 
   const { verifiedQuotes, totalQuotedItems, unverifiedQuotes, lexiconTermsCaught } =
@@ -45,100 +54,85 @@ export function ReadinessHeader({
 
   return (
     <section
-      className="rounded-xl border border-line bg-surface p-4 sm:p-5 space-y-4"
-      aria-label="Scope Readiness Summary"
+      className="paper-card animate-card-in rounded-2xl p-5 sm:p-6 space-y-5"
+      aria-label="Scope Readiness Overview"
     >
-      {/* Top Meta Row */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink">
-              {analysis.detectedDomainLabel}
-            </span>
-
-            <button
-              type="button"
-              onClick={onOpenMatrix}
-              className="inline-flex items-center gap-1.5 rounded-md border border-cobalt/25 bg-cobalt-soft px-2 py-0.5 font-mono text-[11px] font-medium text-cobalt transition hover:bg-blue-100"
-              title="Inspect active vs. pruned dimensions from the adaptive library"
-            >
-              <Layers className="h-3 w-3" aria-hidden="true" />
-              <span>
-                {analysis.activeDimensions.length} active ·{" "}
-                {analysis.prunedDimensions.length} pruned
-              </span>
-            </button>
-          </div>
-          <h1 className="truncate text-base font-semibold tracking-tight text-ink sm:text-lg">
-            {analysis.projectTitle}
-          </h1>
-        </div>
-
-        {/* Big Readiness Score */}
-        <div className="flex items-baseline gap-1 font-mono">
-          <span className="text-3xl font-bold tracking-tight text-ink">
-            {readiness.score}
-          </span>
-          <span className="text-sm font-semibold text-ink-subtle">%</span>
-        </div>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="space-y-1.5">
-        <div
-          className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
-          role="progressbar"
-          aria-valuenow={readiness.score}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Scope Readiness Score"
-        >
-          <div
-            className={`h-full rounded-full transition-all duration-500 ease-out ${gateStyles.bar}`}
-            style={{ width: `${Math.max(readiness.score, readiness.score === 0 ? 2 : 0)}%` }}
+      {/* Top Hero Row: Radial Gauge + Title & Gate */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="flex justify-center sm:justify-start">
+          <ScopeGauge
+            score={readiness.score}
+            confirmed={readiness.confirmedCount}
+            unclear={readiness.unclearCount}
+            missing={readiness.missingCount}
+            total={readiness.totalDimensions}
+            size={132}
           />
         </div>
 
-        {/* Gate Badge + Formula Explanation */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${gateStyles.badge}`}
-          >
-            {gateStyles.icon}
-            <span>{readiness.gateLabel}</span>
-          </span>
-          <span className="font-mono text-[11px] text-ink-subtle">
-            Formula: {readiness.confirmedCount} / {readiness.totalDimensions} verified
-          </span>
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-line bg-surface-warm px-2.5 py-0.5 text-[11px] font-semibold text-ink">
+              {analysis.detectedDomainLabel}
+            </span>
+            <button
+              type="button"
+              onClick={onOpenMatrix}
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand transition hover:bg-[#fae2db]"
+              title="See which checklist areas apply to this project"
+            >
+              <Layers className="h-3 w-3" aria-hidden="true" />
+              <span>
+                {analysis.activeDimensions.length} checks active ·{" "}
+                {analysis.prunedDimensions.length} skipped
+              </span>
+            </button>
+          </div>
+
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-[26px] leading-tight">
+            {analysis.projectTitle}
+          </h1>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${gateStyles.badge}`}
+            >
+              {gateStyles.icon}
+              <span>{readiness.gateLabel}</span>
+            </span>
+          </div>
+
+          <p className="text-[12.5px] leading-relaxed text-ink-muted">
+            {readiness.gateDetail}
+          </p>
         </div>
       </div>
 
-      {/* Tri-state Counts + Verifiable Grounding Counter */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-xs">
-        <span className="inline-flex items-center gap-1.5 text-confirmed-fg font-medium">
+      {/* Live Metrics Strip */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-3.5 text-xs">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-confirmed-fg">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="font-mono font-semibold">{readiness.confirmedCount}</span>
+          <span className="font-mono">{readiness.confirmedCount}</span>
           <span>Confirmed</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 text-unclear-fg font-medium">
-          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="font-mono font-semibold">{readiness.unclearCount}</span>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-unclear-fg">
+          <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-mono">{readiness.unclearCount}</span>
           <span>Unclear</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 text-missing-fg font-medium">
-          <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="font-mono font-semibold">{readiness.missingCount}</span>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-missing-fg">
+          <MinusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="font-mono">{readiness.missingCount}</span>
           <span>Missing</span>
         </span>
 
-        <span className="hidden sm:inline text-line-strong">|</span>
+        <span className="hidden h-3.5 w-px bg-line-strong sm:inline-block" aria-hidden="true" />
 
-        {/* Hallucination Catch / Quote Verifier Counter */}
         <span
-          className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium ${
-            unverifiedQuotes > 0 ? "text-amber-800" : "text-ink-muted"
+          className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium ${
+            unverifiedQuotes > 0 ? "text-unclear-fg" : "text-ink-muted"
           }`}
-          title="Deterministic substring verifier checks every AI quote verbatim against the source text."
+          title="Every quote is checked word-for-word against the client message"
         >
           {unverifiedQuotes > 0 ? (
             <ShieldAlert className="h-3.5 w-3.5 text-unclear-fg" aria-hidden="true" />
@@ -147,19 +141,25 @@ export function ReadinessHeader({
           )}
           <span>
             {totalQuotedItems === 0
-              ? "0 quotes checked"
-              : `${verifiedQuotes}/${totalQuotedItems} quotes verified verbatim`}
-            {unverifiedQuotes > 0 ? ` (${unverifiedQuotes} caught)` : ""}
+              ? "No quotes cited yet"
+              : `${verifiedQuotes} of ${totalQuotedItems} quotes verified verbatim`}
+            {unverifiedQuotes > 0 ? ` (${unverifiedQuotes} flagged)` : ""}
           </span>
         </span>
 
         {lexiconTermsCaught.length > 0 && (
-          <span className="inline-flex items-center rounded border border-unclear-border bg-unclear-bg px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-800">
+          <span className="inline-flex items-center rounded-full border border-unclear-border bg-unclear-bg px-2 py-0.5 text-[11px] font-semibold text-unclear-fg">
             {lexiconTermsCaught.length} vague{" "}
-            {lexiconTermsCaught.length === 1 ? "term" : "terms"} flagged
+            {lexiconTermsCaught.length === 1 ? "word" : "words"} flagged
           </span>
         )}
       </div>
+
+      {/* Interactive Scope Mosaic Grid */}
+      <DimensionMosaic items={analysis.auditItems} onSelectItem={onJumpToItem} />
+
+      {/* Round-Trip Progress Chart (renders automatically once >= 2 snapshots exist) */}
+      <ProgressChart history={history} />
     </section>
   );
 }

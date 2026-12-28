@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowRight,
+  Clapperboard,
   FileText,
+  Globe,
   Image as ImageIcon,
   Loader2,
+  Palette,
   Paperclip,
-  ScanEye,
-  Shield,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
   Wand2,
   X,
@@ -35,11 +39,46 @@ interface SourcePaneProps {
   isAnalyzing: boolean;
   onAnalyze: () => void;
   analysis: AnalysisResult | null;
-  activeHighlight: { span: QuoteSpan; label: string; status: "Confirmed" | "Unclear" | "Missing" } | null;
+  activeHighlight: {
+    span: QuoteSpan;
+    label: string;
+    status: "Confirmed" | "Unclear" | "Missing";
+  } | null;
   onClearHighlight: () => void;
   onLoadSample: (sample: SampleRequest) => void;
   errorMessage: string | null;
+  selectedSampleId: string | null;
 }
+
+const SAMPLE_META: Record<
+  string,
+  { subtitle: string; tag: string; icon: typeof Globe; tint: string }
+> = {
+  sample_web: {
+    subtitle: "Vague studio website request",
+    tag: "10% → 90% demo",
+    icon: Globe,
+    tint: "bg-[#FDF0EC] text-[#D9462F] border-[#F5C9BE]",
+  },
+  sample_design: {
+    subtitle: "Messy WhatsApp coffee rebrand",
+    tag: "Timestamps",
+    icon: Palette,
+    tint: "bg-[#FEF6E4] text-[#A65F04] border-[#F2D38A]",
+  },
+  sample_video: {
+    subtitle: "Short-form launch reels",
+    tag: "Budget cited",
+    icon: Clapperboard,
+    tint: "bg-[#E9F6F0] text-[#0D6E52] border-[#ADDBC9]",
+  },
+  sample_mobile: {
+    subtitle: "Coaching app with contact info",
+    tag: "Privacy mask",
+    icon: Smartphone,
+    tint: "bg-[#F2EFFA] text-[#5B3CA6] border-[#D9D0F2]",
+  },
+};
 
 function HighlightedText({
   text,
@@ -62,17 +101,14 @@ function HighlightedText({
   const match = text.slice(start, end);
   const after = text.slice(end);
 
-  const markStyle =
-    status === "Unclear"
-      ? "bg-amber-200/80 text-amber-950 ring-2 ring-amber-400"
-      : "bg-emerald-200/80 text-emerald-950 ring-2 ring-emerald-500";
-
   return (
     <span className="whitespace-pre-wrap">
       {before}
       <mark
         ref={targetRef}
-        className={`highlight-pulse rounded-[3px] px-0.5 font-semibold ${markStyle}`}
+        className={`highlight-pulse font-semibold ${
+          status === "Unclear" ? "marker-unclear" : "marker-confirmed"
+        }`}
       >
         {match}
       </mark>
@@ -97,6 +133,7 @@ export function SourcePane({
   onClearHighlight,
   onLoadSample,
   errorMessage,
+  selectedSampleId,
 }: SourcePaneProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const markRef = useRef<HTMLElement | null>(null);
@@ -118,12 +155,12 @@ export function SourcePane({
     if (res.changed) {
       onRawInputChange(res.cleanedText);
       setCleanNotice(
-        `Cleaned ${res.removedArtifacts} timestamp/thread ${res.removedArtifacts === 1 ? "marker" : "markers"}.`
+        `Cleaned ${res.removedArtifacts} timestamp ${res.removedArtifacts === 1 ? "line" : "markers"}.`
       );
-      setTimeout(() => setCleanNotice(null), 3500);
+      setTimeout(() => setCleanNotice(null), 3200);
     } else {
-      setCleanNotice("No WhatsApp/Slack timestamps detected.");
-      setTimeout(() => setCleanNotice(null), 2500);
+      setCleanNotice("No chat timestamps found.");
+      setTimeout(() => setCleanNotice(null), 2400);
     }
   };
 
@@ -132,43 +169,40 @@ export function SourcePane({
     setFileStatus(null);
 
     if (file.size > MAX_FILE_BYTES) {
-      setFileError("File exceeds 5MB limit. Please compress or paste text directly.");
+      setFileError("File is over 5 MB. Compress it or paste the text directly.");
       return;
     }
 
     const lower = file.name.toLowerCase();
 
-    // Plain text / Markdown -> client-side read
     if (lower.endsWith(".txt") || lower.endsWith(".md") || file.type === "text/plain") {
       try {
         const content = await file.text();
         onRawInputChange(content.slice(0, MAX_TEXT_CHARS));
         onAttachmentChange(null);
-        setFileStatus(`Loaded text from ${file.name}`);
+        setFileStatus(`Loaded ${file.name}`);
       } catch {
         setFileError("Could not read text file.");
       }
       return;
     }
 
-    // DOCX -> lazy-load mammoth strictly on client when needed
     if (lower.endsWith(".docx")) {
-      setFileStatus(`Extracting text from ${file.name}...`);
+      setFileStatus(`Reading ${file.name}...`);
       try {
         const mammoth = await import("mammoth");
         const buffer = await file.arrayBuffer();
         const result = await mammoth.extractRawText({ arrayBuffer: buffer });
         onRawInputChange(result.value.trim().slice(0, MAX_TEXT_CHARS));
         onAttachmentChange(null);
-        setFileStatus(`Extracted ${result.value.trim().length} chars from ${file.name}`);
+        setFileStatus(`Extracted text from ${file.name}`);
       } catch {
-        setFileError("Could not parse .docx file. Try saving as PDF or pasting text.");
+        setFileError("Could not read this .docx file. Try exporting as PDF or pasting text.");
         setFileStatus(null);
       }
       return;
     }
 
-    // Native Gemini multimodal files: PNG, JPG, WEBP, PDF
     const allowedMimes = [
       "image/png",
       "image/jpeg",
@@ -188,7 +222,7 @@ export function SourcePane({
     }
 
     if (!mime) {
-      setFileError("Supported files: PNG, JPG, WEBP, PDF, DOCX, TXT, or MD.");
+      setFileError("Supported formats: PNG, JPG, WEBP, PDF, DOCX, TXT, or MD.");
       return;
     }
 
@@ -205,7 +239,7 @@ export function SourcePane({
         mimeType: mime,
         base64Data,
       });
-      setFileStatus(`Attached ${file.name} (${Math.round(file.size / 1024)} KB)`);
+      setFileStatus(`Attached ${file.name}`);
     } catch {
       setFileError("Failed to read uploaded file.");
     }
@@ -222,10 +256,10 @@ export function SourcePane({
 
   return (
     <div className="space-y-4">
-      {/* Input Composer Card */}
+      {/* Main Composer Card */}
       <section
-        className={`rounded-xl border bg-surface transition ${
-          isDragging ? "border-cobalt ring-2 ring-cobalt/20" : "border-line"
+        className={`paper-card rounded-2xl overflow-hidden transition ${
+          isDragging ? "ring-2 ring-brand border-brand" : ""
         }`}
         onDragOver={(e) => {
           e.preventDefault();
@@ -233,63 +267,48 @@ export function SourcePane({
         }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
-        aria-label="Client Request Input"
+        aria-label="Client message input"
       >
-        {/* Header + Sample Pills */}
-        <div className="border-b border-line px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-              Client Request Source
-            </h2>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-ink-subtle">Samples:</span>
-              {SAMPLE_REQUESTS.map((sample) => (
-                <button
-                  key={sample.id}
-                  type="button"
-                  onClick={() => onLoadSample(sample)}
-                  className="rounded-full border border-line bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink-muted transition hover:border-cobalt/40 hover:bg-cobalt-soft hover:text-cobalt"
-                  title={sample.title}
-                >
-                  {sample.pillLabel}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-warm px-4 py-3">
+          <h2 className="text-[13px] font-semibold text-ink">
+            {analysis ? "Client Message" : "Paste a client message"}
+          </h2>
+          <span className="font-mono text-[10.5px] text-ink-subtle">
+            Text · Screenshot · PDF · DOCX
+          </span>
         </div>
 
-        {/* Textarea */}
         <div className="p-4 space-y-3">
           <div className="relative">
             <label htmlFor="client-request-input" className="sr-only">
-              Paste raw client request message
+              Paste the client&apos;s email or chat message
             </label>
             <textarea
               id="client-request-input"
               value={rawInput}
               onChange={(e) => onRawInputChange(e.target.value.slice(0, MAX_TEXT_CHARS))}
-              placeholder="Paste a messy WhatsApp dump, email thread, or project request — or drop a screenshot / PDF / DOCX here..."
-              rows={analysis ? 4 : 7}
-              className="w-full resize-y rounded-lg border border-line bg-canvas/70 px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-ink placeholder:text-ink-subtle/70 focus:border-cobalt focus:bg-surface focus:outline-none"
+              placeholder="Paste an email thread, WhatsApp chat, or rough note — or drag a screenshot or PDF right into this box..."
+              rows={analysis ? 4 : 6}
+              className="w-full resize-y rounded-xl border border-line bg-surface-warm/70 px-3.5 py-3 text-[13px] leading-relaxed text-ink placeholder:text-ink-subtle/75 focus:border-brand focus:bg-surface focus:outline-none"
             />
             {isDragging && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg border-2 border-dashed border-cobalt bg-cobalt-soft/90 text-xs font-semibold text-cobalt">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl border-2 border-dashed border-brand bg-brand-soft/95 text-xs font-semibold text-brand">
                 Drop PNG, JPG, WEBP, PDF, DOCX, TXT, or MD
               </div>
             )}
           </div>
 
-          {/* Utility Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          {/* Utility Actions */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleCleanTimestamps}
                 disabled={rawInput.trim().length === 0}
-                className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 font-medium text-ink-muted transition hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition hover:border-line-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Wand2 className="h-3 w-3" aria-hidden="true" />
-                Clean Chat Timestamps
+                Clean timestamps
               </button>
 
               <input
@@ -302,51 +321,48 @@ export function SourcePane({
                   e.target.value = "";
                 }}
                 className="sr-only"
-                aria-label="Upload screenshot, PDF, DOCX, or text file"
+                aria-label="Attach screenshot, PDF, DOCX, or text file"
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[11.5px] font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
               >
                 <Paperclip className="h-3 w-3" aria-hidden="true" />
-                Attach File
+                Attach file
               </button>
             </div>
 
-            <span className="font-mono text-[10px] text-ink-subtle">
-              {rawInput.length.toLocaleString()} / {MAX_TEXT_CHARS.toLocaleString()}
+            <span className="font-mono text-[10.5px] text-ink-subtle">
+              {rawInput.length.toLocaleString()} chars
             </span>
           </div>
 
-          {/* Notices / Attached File */}
+          {/* Status Feedback */}
           {cleanNotice && (
-            <p className="text-[11px] font-medium text-cobalt" role="status">
+            <p className="text-[11.5px] font-medium text-brand" role="status">
               {cleanNotice}
             </p>
           )}
           {fileStatus && !fileError && (
-            <p className="text-[11px] font-medium text-confirmed-fg" role="status">
+            <p className="text-[11.5px] font-medium text-confirmed-fg" role="status">
               {fileStatus}
             </p>
           )}
           {fileError && (
-            <p className="text-[11px] font-medium text-missing-fg" role="alert">
+            <p className="text-[11.5px] font-medium text-missing-fg" role="alert">
               {fileError}
             </p>
           )}
           {attachment && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-cobalt/30 bg-cobalt-soft px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-border bg-brand-soft px-3 py-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
                 {attachment.mimeType === "application/pdf" ? (
-                  <FileText className="h-4 w-4 shrink-0 text-cobalt" aria-hidden="true" />
+                  <FileText className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                 ) : (
-                  <ImageIcon className="h-4 w-4 shrink-0 text-cobalt" aria-hidden="true" />
+                  <ImageIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                 )}
                 <span className="truncate font-medium text-ink">{attachment.name}</span>
-                <span className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[10px] text-ink-subtle border border-line">
-                  {attachment.mimeType.split("/")[1]?.toUpperCase()}
-                </span>
               </div>
               <button
                 type="button"
@@ -354,7 +370,7 @@ export function SourcePane({
                   onAttachmentChange(null);
                   setFileStatus(null);
                 }}
-                className="rounded p-0.5 text-ink-subtle hover:bg-white hover:text-ink"
+                className="rounded-full p-0.5 text-ink-subtle hover:bg-white hover:text-ink"
                 aria-label="Remove attachment"
               >
                 <X className="h-3.5 w-3.5" />
@@ -362,44 +378,35 @@ export function SourcePane({
             </div>
           )}
 
-          {/* PII Masking Bar + Analyze CTA */}
-          <div className="flex flex-col gap-2.5 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Privacy Toggle + Bold Action Button */}
+          <div className="flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
                 <input
                   type="checkbox"
                   checked={piiMasked}
                   onChange={(e) => onPiiMaskedChange(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-line-strong text-cobalt focus:ring-cobalt"
+                  className="h-3.5 w-3.5 rounded border-line-strong accent-[#0D6E52]"
                 />
-                <Shield className="h-3.5 w-3.5 text-confirmed-fg" aria-hidden="true" />
-                <span>Mask PII locally before AI</span>
+                <ShieldCheck className="h-3.5 w-3.5 text-confirmed-fg" aria-hidden="true" />
+                <span>Hide contact info locally</span>
               </label>
-
               {piiMasked && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pl-5 text-[11px]">
                   <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink-subtle">
                     <input
                       type="checkbox"
                       checked={maskHandles}
                       onChange={(e) => onMaskHandlesChange(e.target.checked)}
-                      className="h-3 w-3 rounded border-line-strong text-cobalt"
+                      className="h-3 w-3 rounded accent-[#0D6E52]"
                     />
-                    <span>Include @handles</span>
+                    <span>Also mask @handles</span>
                   </label>
-                  <span
-                    className={`font-mono ${
-                      piiPreview && piiPreview.redactedCount > 0
-                        ? "font-semibold text-confirmed-fg"
-                        : "text-ink-subtle"
-                    }`}
-                  >
-                    {piiPreview && piiPreview.redactedCount > 0
-                      ? `${piiPreview.redactedCount} PII ${
-                          piiPreview.redactedCount === 1 ? "item" : "items"
-                        } masked locally`
-                      : "0 PII items detected"}
-                  </span>
+                  {piiPreview && piiPreview.redactedCount > 0 && (
+                    <span className="font-mono font-semibold text-confirmed-fg">
+                      {piiPreview.redactedCount} hidden
+                    </span>
+                  )}
                 </div>
               )}
             </div>
@@ -408,17 +415,17 @@ export function SourcePane({
               type="button"
               onClick={onAnalyze}
               disabled={!canAnalyze}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-cobalt px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-cobalt-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-brand-hover hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
             >
               {isAnalyzing ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  Analyzing...
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Checking...
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  {analysis ? "Re-Analyze" : "Analyze Request"}
+                  <span>{analysis ? "Re-check brief" : "Review brief"}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
             </button>
@@ -427,7 +434,7 @@ export function SourcePane({
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-lg border border-missing-border bg-missing-bg px-3 py-2 text-xs text-missing-fg"
+              className="rounded-xl border border-missing-border bg-missing-bg px-3.5 py-2.5 text-xs font-medium text-missing-fg"
             >
               {errorMessage}
             </div>
@@ -435,41 +442,91 @@ export function SourcePane({
         </div>
       </section>
 
-      {/* Pinned Evidence Source Viewer (with interactive verbatim span highlights) */}
+      {/* Tactile Visual Sample Deck (shown prominently on initial landing) */}
+      {!analysis && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[11.5px] font-semibold text-ink-muted">
+              Or try a sample message
+            </span>
+            <span className="text-[11px] text-ink-subtle">One click to fill</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {SAMPLE_REQUESTS.map((sample) => {
+              const meta = SAMPLE_META[sample.id] ?? {
+                subtitle: sample.title,
+                tag: sample.pillLabel,
+                icon: Sparkles,
+                tint: "bg-surface-warm text-ink border-line",
+              };
+              const Icon = meta.icon;
+              const selected = selectedSampleId === sample.id;
+
+              return (
+                <button
+                  key={sample.id}
+                  type="button"
+                  onClick={() => onLoadSample(sample)}
+                  className={`paper-card paper-card-hover flex items-start gap-3 rounded-xl p-3 text-left ${
+                    selected ? "ring-2 ring-brand border-brand" : ""
+                  }`}
+                >
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${meta.tint}`}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-xs font-bold text-ink">
+                        {sample.pillLabel}
+                      </span>
+                      <span className="rounded-full bg-surface-warm px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-ink-subtle border border-line">
+                        {meta.tag}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                      {meta.subtitle}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Pinned Evidence Paper Clipping Viewer (after analysis) */}
       {analysis && (
         <section
-          className="rounded-xl border border-line bg-surface"
-          aria-label="Pinned Client Evidence Transcript"
+          className="paper-card rounded-2xl overflow-hidden"
+          aria-label="Original client wording with quote highlights"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <ScanEye className="h-3.5 w-3.5 text-cobalt" aria-hidden="true" />
-              <h3 className="text-xs font-semibold text-ink">
-                Pinned Evidence Source
-              </h3>
-            </div>
+          <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-warm px-4 py-2.5">
+            <h3 className="text-xs font-semibold text-ink">Original wording</h3>
             {activeHighlight ? (
               <button
                 type="button"
                 onClick={onClearHighlight}
-                className="inline-flex items-center gap-1 rounded bg-cobalt-soft px-2 py-0.5 font-mono text-[10px] font-medium text-cobalt hover:bg-blue-100"
+                className="inline-flex items-center gap-1 rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-[#fae2db]"
               >
-                <span>Highlighting: {activeHighlight.label}</span>
+                <span>{activeHighlight.label}</span>
                 <X className="h-2.5 w-2.5" />
               </button>
             ) : (
               <span className="text-[11px] text-ink-subtle">
-                Click any quote chip to highlight
+                Click any quote to highlight
               </span>
             )}
           </div>
 
-          <div className="max-h-64 overflow-y-auto px-4 py-3 space-y-3">
-            <div>
-              <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                Original Request
+          <div className="max-h-64 overflow-y-auto p-4 space-y-3">
+            {/* Styled Incoming Message Bubble */}
+            <div className="rounded-2xl rounded-tl-sm border border-line bg-surface-warm px-3.5 py-3">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
+                Initial message
               </p>
-              <div className="rounded-lg border border-line bg-canvas p-3 font-mono text-[12px] leading-relaxed text-ink">
+              <div className="font-mono text-[12px] leading-relaxed text-ink">
                 <HighlightedText
                   text={analysis.extractedTranscript || "(Empty)"}
                   span={
@@ -484,11 +541,11 @@ export function SourcePane({
             </div>
 
             {analysis.followUpTranscript && (
-              <div>
-                <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-confirmed-fg">
-                  Client Follow-Up Reply
+              <div className="rounded-2xl rounded-tl-sm border border-confirmed-border bg-confirmed-bg/55 px-3.5 py-3">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-confirmed-fg">
+                  Follow-up reply
                 </p>
-                <div className="rounded-lg border border-confirmed-border bg-confirmed-bg/40 p-3 font-mono text-[12px] leading-relaxed text-ink">
+                <div className="font-mono text-[12px] leading-relaxed text-ink">
                   <HighlightedText
                     text={analysis.followUpTranscript}
                     span={

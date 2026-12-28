@@ -1,15 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import {
-  Download,
-  FileCheck2,
-  History,
-  RotateCcw,
-  ShieldCheck,
-  Upload,
-  Cpu,
-} from "lucide-react";
+import { Download, History, RotateCcw, Upload } from "lucide-react";
 import type { SessionSnapshot } from "@/lib/core/schema";
 
 interface TopNavProps {
@@ -36,7 +28,6 @@ export function TopNav({
   onReset,
 }: TopNavProps) {
   const importInputRef = useRef<HTMLInputElement>(null);
-
   const effectiveMode = activeMode ?? (serverMode === "checking" ? null : serverMode);
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -51,98 +42,94 @@ export function TopNav({
   };
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-[1480px] items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Brand */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-white">
-            <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+    <header className="no-print sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur-md">
+      <div className="mx-auto flex h-15 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-7">
+        {/* Editorial Brand Mark */}
+        <button
+          type="button"
+          onClick={hasSession ? onReset : undefined}
+          className={`flex items-center gap-3 min-w-0 text-left ${hasSession ? "cursor-pointer" : "cursor-default"}`}
+          title={hasSession ? "Start a new brief" : "BriefReady"}
+        >
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-surface shadow-xs">
+            {/* Custom geometric brand stamp */}
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+              <rect x="4" y="3.5" width="13" height="17" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+              <path d="M7.5 8.5h6M7.5 12h4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              <circle cx="17.5" cy="17.5" r="4" fill="#D9462F" />
+              <path d="M15.8 17.5l1.1 1.1 2.2-2.2" stroke="#FFFDF9" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </div>
-          <div className="flex items-baseline gap-2 min-w-0">
-            <span className="text-[15px] font-semibold tracking-tight text-ink">
+          <div className="flex flex-col leading-none min-w-0">
+            <span className="font-display text-[19px] font-semibold tracking-tight text-ink">
               BriefReady
             </span>
-            <span className="hidden text-xs text-ink-subtle sm:inline truncate">
-              Zero-Assumption Project Brief Review
+            <span className="mt-0.5 hidden text-[11px] font-medium text-ink-subtle sm:block">
+              Client scoping desk
             </span>
           </div>
-        </div>
+        </button>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {/* Runtime Mode Pill */}
-          <span
-            className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium ${
-              effectiveMode === "gemini"
-                ? "border-confirmed-border bg-confirmed-bg text-confirmed-fg"
-                : effectiveMode === "fallback"
-                  ? "border-unclear-border bg-unclear-bg text-amber-800"
-                  : "border-line bg-slate-50 text-ink-subtle"
-            }`}
-            title={
-              effectiveMode === "gemini"
-                ? `Connected to Gemini API (${serverModel})`
-                : effectiveMode === "fallback"
-                  ? "Running locally using deterministic analyzer — set GEMINI_API_KEY for live multimodal AI"
-                  : "Checking server mode"
-            }
-          >
-            {effectiveMode === "gemini" ? (
-              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-            ) : (
-              <Cpu className="h-3 w-3" aria-hidden="true" />
-            )}
-            <span>
-              {effectiveMode === "gemini"
-                ? `AI: ${serverModel}`
-                : effectiveMode === "fallback"
-                  ? "Local Fallback Mode"
-                  : "Initializing..."}
+          {/* Quiet Status Indicator (zero robotic jargon) */}
+          {effectiveMode && (
+            <span
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-warm px-2.5 py-1 text-[11px] font-medium text-ink-muted"
+              title={
+                effectiveMode === "gemini"
+                  ? `Live analysis active (${serverModel})`
+                  : "Running in offline local mode — add a Gemini API key in .env.local for image/PDF reading"
+              }
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  effectiveMode === "gemini" ? "bg-confirmed-fg" : "bg-unclear-fg"
+                }`}
+                aria-hidden="true"
+              />
+              <span>{effectiveMode === "gemini" ? "Live" : "Offline mode"}</span>
             </span>
-          </span>
+          )}
 
           {/* Version History Dropdown */}
           {history.length > 0 && (
             <div className="relative group">
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
-                aria-label="Session version history"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-line-strong hover:text-ink"
+                aria-label="Revision timeline"
               >
                 <History className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline font-mono">
-                  v{history.length}
-                </span>
+                <span className="font-mono text-[11px]">v{history.length}</span>
               </button>
-              <div className="invisible absolute right-0 top-full mt-1.5 w-72 rounded-lg border border-line bg-surface p-1.5 opacity-0 shadow-lg transition group-hover:visible group-focus-within:visible group-hover:opacity-100 group-focus-within:opacity-100">
-                <p className="px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">
-                  Session Timeline
+              <div className="invisible absolute right-0 top-full mt-2 w-72 rounded-xl border border-line bg-surface p-2 opacity-0 shadow-xl transition group-hover:visible group-focus-within:visible group-hover:opacity-100 group-focus-within:opacity-100">
+                <p className="px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-ink-subtle">
+                  Saved snapshots
                 </p>
-                <div className="max-h-60 overflow-y-auto space-y-0.5">
+                <div className="max-h-64 overflow-y-auto space-y-0.5">
                   {[...history].reverse().map((snap) => (
                     <button
                       key={snap.id}
                       type="button"
                       onClick={() => onRestoreSnapshot(snap)}
-                      className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition hover:bg-canvas"
+                      className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-surface-warm"
                     >
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono font-semibold text-ink">
                             {snap.versionLabel}
                           </span>
-                          <span className="truncate text-ink-muted">
-                            {snap.reason}
-                          </span>
+                          <span className="truncate text-ink-muted">{snap.reason}</span>
                         </div>
-                        <p className="font-mono text-[10px] text-ink-subtle">
+                        <p className="mt-0.5 font-mono text-[10px] text-ink-subtle">
                           {new Date(snap.timestamp).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
+                      <span className="shrink-0 rounded-full bg-confirmed-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-confirmed-fg">
                         {snap.score}%
                       </span>
                     </button>
@@ -152,23 +139,23 @@ export function TopNav({
             </div>
           )}
 
-          {/* Import JSON Session */}
+          {/* Import JSON */}
           <input
             ref={importInputRef}
             type="file"
             accept="application/json,.json"
             onChange={handleImportFile}
             className="sr-only"
-            aria-label="Import BriefReady session JSON"
+            aria-label="Open saved brief backup"
           />
           <button
             type="button"
             onClick={() => importInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
-            title="Restore a previously exported BriefReady .json snapshot"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
+            title="Open a saved .json brief file"
           >
             <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden lg:inline">Import</span>
+            <span className="hidden md:inline">Open</span>
           </button>
 
           {hasSession && (
@@ -176,20 +163,20 @@ export function TopNav({
               <button
                 type="button"
                 onClick={onExportJson}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
-                title="Save session backup as .json (local only, zero cloud storage)"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-line-strong hover:text-ink"
+                title="Save a local backup copy"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden lg:inline">Backup</span>
+                <span className="hidden md:inline">Save</span>
               </button>
               <button
                 type="button"
                 onClick={onReset}
-                className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-ink-muted transition hover:border-missing-border hover:bg-missing-bg hover:text-missing-fg"
-                title="Reset session and clear saved local data"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-missing-border hover:bg-missing-bg hover:text-missing-fg"
+                title="Clear desk and start a new brief"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Reset / New</span>
+                <span className="hidden sm:inline">New brief</span>
               </button>
             </>
           )}

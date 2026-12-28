@@ -40,33 +40,30 @@ export function DimensionMatrixModal({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between border-b border-line px-5 py-4">
+        <div className="flex items-start justify-between border-b border-line bg-surface-warm px-5 py-4">
           <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 rounded-md bg-cobalt-soft p-1.5 text-cobalt">
+            <div className="mt-0.5 rounded-lg bg-brand-soft p-1.5 text-brand">
               <Layers className="h-4 w-4" aria-hidden="true" />
             </div>
             <div>
-              <h2 id="matrix-title" className="text-sm font-semibold text-ink">
-                Adaptive {MASTER_DIMENSIONS.length}-Dimension Library Routing
+              <h2 id="matrix-title" className="font-display text-lg font-semibold text-ink">
+                Checklist Tailored to {analysis.detectedDomainLabel}
               </h2>
               <p className="mt-0.5 text-xs text-ink-muted">
-                Detected domain:{" "}
-                <strong className="font-semibold text-ink">
-                  {analysis.detectedDomainLabel}
-                </strong>{" "}
-                — {activeDims.length} dimensions activated,{" "}
-                {analysis.prunedDimensions.length} irrelevant dimensions pruned.
+                Out of {MASTER_DIMENSIONS.length} total project checks,{" "}
+                <strong className="font-semibold text-ink">{activeDims.length} apply</strong> here and{" "}
+                {analysis.prunedDimensions.length} were skipped to keep things focused.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-ink-subtle transition hover:bg-canvas hover:text-ink"
-            aria-label="Close dimension routing inspector"
+            className="rounded-full p-1 text-ink-subtle transition hover:bg-canvas hover:text-ink"
+            aria-label="Close checklist overview"
           >
             <X className="h-4 w-4" />
           </button>
@@ -75,23 +72,23 @@ export function DimensionMatrixModal({
         <div className="overflow-y-auto px-5 py-4 space-y-5">
           {/* Active Dimensions */}
           <section>
-            <h3 className="mb-2 flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-confirmed-fg">
+            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-confirmed-fg">
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Active Dimensions ({activeDims.length})
+              Active checks ({activeDims.length})
             </h3>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {activeDims.map((dim) => (
                 <div
                   key={dim.id}
-                  className="rounded-lg border border-confirmed-border bg-confirmed-bg/40 p-2.5"
+                  className="rounded-xl border border-confirmed-border bg-confirmed-bg/40 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-ink">
+                    <span className="text-xs font-bold text-ink">
                       {dim.label}
                     </span>
                     {dim.isBlocker && (
-                      <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-missing-fg border border-missing-border">
-                        Blocker
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-missing-fg border border-missing-border">
+                        Key
                       </span>
                     )}
                   </div>

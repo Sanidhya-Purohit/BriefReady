@@ -1,16 +1,16 @@
 "use client";
 
 import {
-  AlertTriangle,
+  AlertCircle,
   CheckCircle2,
-  ShieldAlert,
-  Sparkles,
-  UserCheck,
-  MessageSquareReply,
-  XCircle,
   Clock,
+  MessageSquareQuote,
+  MinusCircle,
+  PencilLine,
+  SearchCheck,
 } from "lucide-react";
 import type { AuditStatus, Provenance, ReworkRisk } from "@/lib/core/schema";
+import { formatHumanProvenance } from "@/lib/core/exportUtils";
 
 export function StatusBadge({
   status,
@@ -24,7 +24,7 @@ export function StatusBadge({
   if (status === "Confirmed") {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full border border-confirmed-border bg-confirmed-bg font-medium text-confirmed-fg ${padding}`}
+        className={`inline-flex items-center gap-1 rounded-full border border-confirmed-border bg-confirmed-bg font-semibold text-confirmed-fg ${padding}`}
       >
         <CheckCircle2 className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
         <span>Confirmed</span>
@@ -35,9 +35,9 @@ export function StatusBadge({
   if (status === "Unclear") {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full border border-unclear-border bg-unclear-bg font-medium text-unclear-fg ${padding}`}
+        className={`inline-flex items-center gap-1 rounded-full border border-unclear-border bg-unclear-bg font-semibold text-unclear-fg ${padding}`}
       >
-        <AlertTriangle className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
+        <AlertCircle className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
         <span>Unclear</span>
       </span>
     );
@@ -45,76 +45,79 @@ export function StatusBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border border-missing-border bg-missing-bg font-medium text-missing-fg ${padding}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-missing-border bg-missing-bg font-semibold text-missing-fg ${padding}`}
     >
-      <XCircle className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
+      <MinusCircle className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
       <span>Missing</span>
     </span>
   );
 }
 
 export function ProvenanceBadge({ provenance }: { provenance: Provenance }) {
+  const label = formatHumanProvenance(provenance);
+
   switch (provenance) {
     case "Confirmed (AI)":
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-confirmed-border bg-confirmed-bg px-1.5 py-0.5 font-mono text-[10px] font-medium text-confirmed-fg">
-          <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-          Confirmed (AI)
+        <span className="inline-flex items-center gap-1 rounded-md border border-confirmed-border bg-confirmed-bg/70 px-1.5 py-0.5 text-[10.5px] font-medium text-confirmed-fg">
+          <SearchCheck className="h-2.5 w-2.5" aria-hidden="true" />
+          {label}
         </span>
       );
     case "Confirmed (Manual)":
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-cobalt/30 bg-cobalt-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-cobalt">
-          <UserCheck className="h-2.5 w-2.5" aria-hidden="true" />
-          Confirmed (Manual)
+        <span className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface-warm px-1.5 py-0.5 text-[10.5px] font-medium text-ink">
+          <PencilLine className="h-2.5 w-2.5" aria-hidden="true" />
+          {label}
         </span>
       );
     case "Confirmed (Follow-Up)":
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-confirmed-border bg-emerald-100/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-800">
-          <MessageSquareReply className="h-2.5 w-2.5" aria-hidden="true" />
-          Confirmed (Follow-Up)
+        <span className="inline-flex items-center gap-1 rounded-md border border-confirmed-border bg-[#d7efe4] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#084d38]">
+          <MessageSquareQuote className="h-2.5 w-2.5" aria-hidden="true" />
+          {label}
         </span>
       );
     case "Unverified Quote":
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-unclear-border bg-unclear-bg px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-800">
-          <ShieldAlert className="h-2.5 w-2.5" aria-hidden="true" />
-          Unverified Quote
+        <span className="inline-flex items-center gap-1 rounded-md border border-unclear-border bg-unclear-bg px-1.5 py-0.5 text-[10.5px] font-medium text-unclear-fg">
+          <AlertCircle className="h-2.5 w-2.5" aria-hidden="true" />
+          {label}
         </span>
       );
     case "Needs Clarification":
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-unclear-border bg-unclear-bg px-1.5 py-0.5 font-mono text-[10px] font-medium text-unclear-fg">
-          <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
-          Needs Clarification
+        <span className="inline-flex items-center gap-1 rounded-md border border-unclear-border bg-unclear-bg px-1.5 py-0.5 text-[10.5px] font-medium text-unclear-fg">
+          <AlertCircle className="h-2.5 w-2.5" aria-hidden="true" />
+          {label}
         </span>
       );
     case "Not Provided":
     default:
       return (
-        <span className="inline-flex items-center gap-1 rounded border border-line bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-subtle">
+        <span className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-warm px-1.5 py-0.5 text-[10.5px] font-medium text-ink-subtle">
           <Clock className="h-2.5 w-2.5" aria-hidden="true" />
-          Not Provided
+          {label}
         </span>
       );
   }
 }
 
 export function ReworkRiskBadge({ risk }: { risk: ReworkRisk }) {
-  const styles =
+  const dotColor =
     risk === "High"
-      ? "border-missing-border bg-missing-bg text-missing-fg"
+      ? "bg-missing-fg"
       : risk === "Medium"
-        ? "border-unclear-border bg-unclear-bg text-unclear-fg"
-        : "border-line bg-slate-50 text-ink-muted";
+        ? "bg-unclear-fg"
+        : "bg-ink-subtle";
 
   return (
     <span
-      className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium ${styles}`}
-      title="Qualitative rework exposure if left unresolved"
+      className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-warm px-1.5 py-0.5 text-[10.5px] font-medium text-ink-muted"
+      title="Impact on quote accuracy if left unanswered"
     >
-      {risk} Risk
+      <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+      {risk} impact
     </span>
   );
 }

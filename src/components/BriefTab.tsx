@@ -15,7 +15,12 @@ import {
   exportBriefMarkdown,
   exportBriefPlainText,
 } from "@/lib/core/exportUtils";
-import type { AnalysisResult, BriefField, DeliverableItem, OutOfScopeItem } from "@/lib/core/schema";
+import type {
+  AnalysisResult,
+  BriefField,
+  DeliverableItem,
+  OutOfScopeItem,
+} from "@/lib/core/schema";
 import { ProvenanceBadge } from "./StatusBadge";
 
 interface BriefTabProps {
@@ -51,7 +56,7 @@ export function BriefTab({
       setCopiedKey(key);
       setTimeout(() => setCopiedKey(null), 2000);
     } catch {
-      // Clipboard blocked in some headless contexts — fail silently
+      // Clipboard blocked in some headless contexts
     }
   };
 
@@ -59,56 +64,57 @@ export function BriefTab({
 
   return (
     <div className="space-y-5">
-      {/* Export Toolbar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-4 py-2.5">
+      {/* Export Bar */}
+      <div className="no-print paper-card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3">
         <span className="text-xs font-medium text-ink-muted">
-          Client-ready exports (unconfirmed items remain &ldquo;To be confirmed&rdquo;)
+          Client-ready brief — clean formatting, zero placeholders leaked
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => copyText("md", exportBriefMarkdown(analysis))}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-warm px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-surface"
           >
             {copiedKey === "md" ? (
               <Check className="h-3.5 w-3.5 text-confirmed-fg" aria-hidden="true" />
             ) : (
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{copiedKey === "md" ? "Copied MD" : "Copy Markdown"}</span>
+            <span>{copiedKey === "md" ? "Copied" : "Markdown"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => copyText("txt", exportBriefPlainText(analysis))}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-warm px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-line-strong hover:bg-surface"
           >
             {copiedKey === "txt" ? (
               <Check className="h-3.5 w-3.5 text-confirmed-fg" aria-hidden="true" />
             ) : (
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{copiedKey === "txt" ? "Copied Text" : "Copy Plain Text"}</span>
+            <span>{copiedKey === "txt" ? "Copied" : "Plain text"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-ink px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-surface transition hover:bg-[#2d2b27]"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Export Print-PDF</span>
+            <span>Download PDF</span>
           </button>
         </div>
       </div>
 
-      {/* Inline-Editable Brief Table */}
-      <section className="print-card overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="border-b border-line px-4 py-3">
-          <h2 className="text-sm font-semibold text-ink">Editable Project Brief</h2>
+      {/* Studio Document Sheet: Editable Scope */}
+      <section className="print-card paper-card overflow-hidden rounded-2xl">
+        <div className="border-b border-line bg-surface-warm px-5 py-3.5">
+          <h2 className="font-display text-lg font-semibold text-ink">
+            Project Scope
+          </h2>
           <p className="text-xs text-ink-subtle">
-            Click any value to edit inline. Editing promotes the field to{" "}
-            <span className="font-mono">Confirmed (Manual)</span>.
+            Click any value below to edit inline before sending to your client.
           </p>
         </div>
 
@@ -118,12 +124,12 @@ export function BriefTab({
             return (
               <div
                 key={field.id}
-                className="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-12 sm:items-start"
+                className="grid grid-cols-1 gap-2 px-5 py-3 sm:grid-cols-12 sm:items-center"
               >
                 <div className="sm:col-span-4 space-y-1">
                   <label
                     htmlFor={`field-${field.id}`}
-                    className="block text-xs font-semibold text-ink"
+                    className="block text-xs font-bold text-ink"
                   >
                     {field.label}
                   </label>
@@ -135,10 +141,10 @@ export function BriefTab({
                     type="text"
                     value={field.value}
                     onChange={(e) => onUpdateBriefField(field.id, e.target.value)}
-                    className={`w-full rounded-md border px-2.5 py-1.5 text-[13px] transition focus:border-cobalt focus:bg-surface focus:outline-none ${
+                    className={`w-full rounded-lg border px-3 py-2 text-[13px] transition focus:border-brand focus:bg-surface focus:outline-none ${
                       isTbc
-                        ? "border-missing-border/70 bg-missing-bg/40 font-mono italic text-missing-fg"
-                        : "border-transparent bg-canvas/70 text-ink hover:border-line"
+                        ? "border-missing-border bg-missing-bg/50 italic font-medium text-missing-fg"
+                        : "border-transparent bg-surface-warm/70 text-ink hover:border-line"
                     }`}
                   />
                 </div>
@@ -149,45 +155,45 @@ export function BriefTab({
       </section>
 
       {/* Deliverables Checklist */}
-      <section className="print-card rounded-xl border border-line bg-surface p-4 space-y-3">
+      <section className="print-card paper-card rounded-2xl p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-ink">
-              Deliverables Checklist
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Deliverables
             </h2>
             <p className="text-xs text-ink-subtle">
-              Auto-populated only from verified Confirmed items. Edit or add confirmed deliverables.
+              Only confirmed items appear here. Add or adjust deliverables as needed.
             </p>
           </div>
-          <span className="rounded bg-canvas px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-muted border border-line">
+          <span className="rounded-full border border-line bg-surface-warm px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink-muted">
             {analysis.deliverablesChecklist.filter((d) => d.checked).length}/
-            {analysis.deliverablesChecklist.length} done
+            {analysis.deliverablesChecklist.length}
           </span>
         </div>
 
         {analysis.deliverablesChecklist.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line-strong bg-canvas px-3 py-4 text-center text-xs text-ink-subtle">
-            No confirmed deliverables yet. Resolve blockers in the Audit tab or add an item below.
+          <p className="rounded-xl border border-dashed border-line-strong bg-surface-warm px-4 py-5 text-center text-xs text-ink-subtle">
+            Nothing confirmed yet. Answer open items in Review or add one below.
           </p>
         ) : (
-          <ul className="divide-y divide-line rounded-lg border border-line">
+          <ul className="divide-y divide-line rounded-xl border border-line overflow-hidden">
             {analysis.deliverablesChecklist.map((item: DeliverableItem) => (
               <li
                 key={item.id}
-                className="flex items-center gap-2.5 px-3 py-2 text-xs"
+                className="flex items-center gap-3 bg-surface px-3.5 py-2.5 text-xs"
               >
                 <input
                   type="checkbox"
                   checked={item.checked}
                   onChange={() => onToggleDeliverable(item.id)}
-                  className="h-4 w-4 shrink-0 rounded border-line-strong text-cobalt focus:ring-cobalt"
-                  aria-label={`Mark deliverable "${item.text}" complete`}
+                  className="h-4 w-4 shrink-0 rounded accent-[#0D6E52]"
+                  aria-label={`Mark "${item.text}" done`}
                 />
                 <input
                   type="text"
                   value={item.text}
                   onChange={(e) => onUpdateDeliverable(item.id, e.target.value)}
-                  className={`min-w-0 flex-1 rounded bg-transparent px-1.5 py-0.5 text-[12.5px] focus:bg-canvas focus:outline-none ${
+                  className={`min-w-0 flex-1 rounded bg-transparent px-1.5 py-0.5 text-[13px] focus:bg-surface-warm focus:outline-none ${
                     item.checked ? "text-ink-subtle line-through" : "text-ink"
                   }`}
                 />
@@ -197,8 +203,8 @@ export function BriefTab({
                 <button
                   type="button"
                   onClick={() => onDeleteDeliverable(item.id)}
-                  className="no-print shrink-0 rounded p-1 text-ink-subtle transition hover:bg-missing-bg hover:text-missing-fg"
-                  aria-label="Remove deliverable"
+                  className="no-print shrink-0 rounded-full p-1 text-ink-subtle transition hover:bg-missing-bg hover:text-missing-fg"
+                  aria-label="Delete deliverable"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -218,8 +224,8 @@ export function BriefTab({
                 setNewDeliverable("");
               }
             }}
-            placeholder="Add a confirmed deliverable (e.g., Deployed Vercel production URL)..."
-            className="flex-1 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-xs text-ink focus:border-cobalt focus:bg-surface focus:outline-none"
+            placeholder="Add a deliverable..."
+            className="flex-1 rounded-full border border-line bg-surface-warm px-4 py-2 text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
           />
           <button
             type="button"
@@ -228,7 +234,7 @@ export function BriefTab({
               onAddDeliverable(newDeliverable.trim());
               setNewDeliverable("");
             }}
-            className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-cobalt hover:text-cobalt disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-ink hover:text-surface disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add
@@ -236,47 +242,49 @@ export function BriefTab({
         </div>
       </section>
 
-      {/* Out-of-Scope Shield + Change-Order Clause */}
-      <section className="print-card rounded-xl border border-line bg-surface p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-start gap-2">
-            <div className="mt-0.5 rounded-md bg-ink p-1.5 text-white">
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Out-of-Scope Shield</h2>
-              <p className="text-xs text-ink-subtle">
-                Explicitly unconfirmed extras excluded from your baseline quote. Toggle or customize each line.
-              </p>
-            </div>
+      {/* Out-of-Scope Shield + Scope Note */}
+      <section className="print-card paper-card rounded-2xl p-5 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-surface">
+            <Shield className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Not Included
+            </h2>
+            <p className="text-xs text-ink-subtle">
+              Unconfirmed extras excluded from the base quote so scope stays clear.
+            </p>
           </div>
         </div>
 
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {analysis.outOfScopeShield.map((item: OutOfScopeItem) => (
             <li
               key={item.id}
-              className={`flex items-start gap-2.5 rounded-lg border px-3 py-2 transition ${
+              className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition ${
                 item.enabled
-                  ? "border-line bg-canvas/80"
-                  : "border-dashed border-line bg-surface opacity-60"
+                  ? "border-line bg-surface-warm"
+                  : "border-dashed border-line bg-surface opacity-55"
               }`}
             >
               <input
                 type="checkbox"
                 checked={item.enabled}
                 onChange={() => onToggleOutOfScope(item.id)}
-                className="mt-1 h-4 w-4 shrink-0 rounded border-line-strong text-ink focus:ring-ink"
-                aria-label={`Include "${item.text}" in out-of-scope shield`}
+                className="mt-1 h-4 w-4 shrink-0 rounded accent-[#171614]"
+                aria-label={`Exclude "${item.text}"`}
               />
               <div className="min-w-0 flex-1 space-y-0.5">
                 <input
                   type="text"
                   value={item.text}
                   onChange={(e) => onUpdateOutOfScope(item.id, e.target.value)}
-                  className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-semibold text-ink focus:bg-surface focus:outline-none"
+                  className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-bold text-ink focus:bg-surface focus:outline-none"
                 />
-                <p className="px-1 text-[11px] text-ink-subtle">{item.reason}</p>
+                <p className="px-1 text-[11px] leading-snug text-ink-subtle">
+                  {item.reason}
+                </p>
               </div>
             </li>
           ))}
@@ -293,8 +301,8 @@ export function BriefTab({
                 setNewExclusion("");
               }
             }}
-            placeholder="Add custom out-of-scope exclusion..."
-            className="flex-1 rounded-md border border-line bg-canvas px-2.5 py-1.5 text-xs text-ink focus:border-cobalt focus:bg-surface focus:outline-none"
+            placeholder="Add another exclusion..."
+            className="flex-1 rounded-full border border-line bg-surface-warm px-4 py-2 text-xs text-ink focus:border-brand focus:bg-surface focus:outline-none"
           />
           <button
             type="button"
@@ -303,35 +311,55 @@ export function BriefTab({
               onAddOutOfScope(newExclusion.trim());
               setNewExclusion("");
             }}
-            className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-cobalt hover:text-cobalt disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-ink hover:text-surface disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add
           </button>
         </div>
 
-        {/* Micro-Contract Change-Order Clause */}
-        <div className="rounded-lg border border-line bg-slate-50 p-3 space-y-2">
+        {/* Scope Protection Clause */}
+        <div className="rounded-xl border border-line bg-surface-warm p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
-              Ready-to-Paste Change-Order Clause
+            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              Scope note for proposals
             </span>
             <button
               type="button"
               onClick={() => copyText("clause", changeOrderClause)}
-              className="no-print inline-flex items-center gap-1 rounded border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink hover:border-cobalt hover:text-cobalt"
+              className="no-print inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-brand hover:text-brand"
             >
               {copiedKey === "clause" ? (
                 <Check className="h-3 w-3 text-confirmed-fg" aria-hidden="true" />
               ) : (
                 <Copy className="h-3 w-3" aria-hidden="true" />
               )}
-              <span>{copiedKey === "clause" ? "Copied" : "Copy Clause"}</span>
+              <span>{copiedKey === "clause" ? "Copied" : "Copy note"}</span>
             </button>
           </div>
-          <p className="font-mono text-[11.5px] leading-relaxed text-ink-muted">
+          <p className="text-[12.5px] leading-relaxed text-ink-muted">
             {changeOrderClause}
           </p>
+        </div>
+
+        {/* Executive Sign-Off Block (visible on Print-PDF only) */}
+        <div className="print-only pt-8">
+          <div className="grid grid-cols-2 gap-10 border-t border-line pt-6 text-xs text-ink-muted">
+            <div className="space-y-6">
+              <div className="border-b border-ink/50 pb-1" />
+              <div className="flex justify-between">
+                <span>Prepared by</span>
+                <span>Date</span>
+              </div>
+            </div>
+            <div className="space-y-6">
+              <div className="border-b border-ink/50 pb-1" />
+              <div className="flex justify-between">
+                <span>Approved by client</span>
+                <span>Date</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
     </div>

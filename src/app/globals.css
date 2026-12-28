@@ -1,30 +1,43 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #f8f9fa;
-  --color-surface: #ffffff;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
-  --color-ink-subtle: #64748b;
-  --color-cobalt: #2563eb;
-  --color-cobalt-hover: #1d4ed8;
-  --color-cobalt-soft: #eff6ff;
+  /* Warm Studio Paper Palette — Bold, Human, Unmistakably Editorial */
+  --color-canvas: #f5f2eb;
+  --color-canvas-deep: #ede8dd;
+  --color-surface: #fffdf9;
+  --color-surface-warm: #faf7f0;
+  --color-line: #e2dcd0;
+  --color-line-strong: #cbc2b0;
 
-  --color-confirmed-fg: #059669;
-  --color-confirmed-bg: #ecfdf5;
-  --color-confirmed-border: #a7f3d0;
+  --color-ink: #171614;
+  --color-ink-muted: #524d45;
+  --color-ink-subtle: #787166;
 
-  --color-unclear-fg: #d97706;
-  --color-unclear-bg: #fffbeb;
-  --color-unclear-border: #fde68a;
+  /* Distinctive Signal Vermilion (brand energy, never generic AI blue/purple) */
+  --color-cobalt: #d9462f;
+  --color-cobalt-hover: #be3822;
+  --color-cobalt-soft: #fdf0ec;
+  --color-brand: #d9462f;
+  --color-brand-hover: #be3822;
+  --color-brand-soft: #fdf0ec;
+  --color-brand-border: #f5c9be;
 
-  --color-missing-fg: #e11d48;
-  --color-missing-bg: #fff1f2;
-  --color-missing-border: #fecdd3;
+  /* Grounded Semantic Palette (WCAG AA contrast) */
+  --color-confirmed-fg: #0d6e52;
+  --color-confirmed-bg: #e9f6f0;
+  --color-confirmed-border: #addbc9;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-unclear-fg: #a65f04;
+  --color-unclear-bg: #fef6e4;
+  --color-unclear-border: #f2d38a;
+
+  --color-missing-fg: #b41d42;
+  --color-missing-bg: #fdeef2;
+  --color-missing-border: #f4becb;
+
+  /* Editorial Type Pairing */
+  --font-display: var(--font-fraunces), Georgia, Cambria, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -36,7 +49,52 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Crisp custom scrollbars for split-pane workspace */
+/* Subtle drafting-desk dot texture on canvas */
+.desk-surface {
+  background-color: #f5f2eb;
+  background-image: radial-gradient(rgba(23, 22, 20, 0.055) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Tactile warm paper card shadow */
+.paper-card {
+  background: #fffdf9;
+  border: 1px solid #e2dcd0;
+  box-shadow:
+    0 1px 2px rgba(23, 22, 20, 0.04),
+    0 10px 26px -18px rgba(23, 22, 20, 0.14);
+}
+
+.paper-card-hover {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.paper-card-hover:hover {
+  transform: translateY(-1px);
+  border-color: #cbc2b0;
+  box-shadow:
+    0 2px 4px rgba(23, 22, 20, 0.05),
+    0 14px 30px -16px rgba(23, 22, 20, 0.18);
+}
+
+/* Real highlighter pen stroke effect */
+.marker-confirmed {
+  background: linear-gradient(104deg, rgba(173, 219, 201, 0) 0.9%, rgba(124, 214, 179, 0.72) 2.4%, rgba(124, 214, 179, 0.56) 95.8%, rgba(173, 219, 201, 0) 99%);
+  padding: 0.05em 0.25em;
+  border-radius: 3px;
+  color: #084231;
+}
+
+.marker-unclear {
+  background: linear-gradient(104deg, rgba(242, 211, 138, 0) 0.9%, rgba(251, 206, 97, 0.78) 2.4%, rgba(251, 206, 97, 0.6) 95.8%, rgba(242, 211, 138, 0) 99%);
+  padding: 0.05em 0.25em;
+  border-radius: 3px;
+  color: #5c3400;
+}
+
+/* Subtle custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -47,30 +105,29 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cfc8b8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #b1a792;
 }
 
-/* Accessible focus ring consistency */
+/* Accessible focus ring */
 *:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #d9462f;
   outline-offset: 2px;
 }
 
-/* Active highlight pulse when clicking an audit card */
 @keyframes highlightPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35);
+    box-shadow: 0 0 0 0 rgba(217, 70, 47, 0.35);
   }
   70% {
-    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+    box-shadow: 0 0 0 7px rgba(217, 70, 47, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+    box-shadow: 0 0 0 0 rgba(217, 70, 47, 0);
   }
 }
 
@@ -78,15 +135,46 @@ body {
   animation: highlightPulse 0.9s ease-out;
 }
 
-/* Print-PDF stylesheet — hides app chrome and renders a crisp client-ready brief */
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-card-in {
+  animation: cardIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dashDraw {
+  from {
+    stroke-dashoffset: 320;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-dash-draw {
+  animation: dashDraw 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Crisp Studio Executive PDF Print Stylesheet */
 @media print {
   @page {
-    margin: 14mm;
+    margin: 15mm;
   }
 
-  body {
+  html,
+  body,
+  .desk-surface {
     background: #ffffff !important;
-    color: #0f172a !important;
+    background-image: none !important;
+    color: #171614 !important;
   }
 
   .no-print {
@@ -107,11 +195,13 @@ body {
     box-shadow: none !important;
   }
 
-  .print-card {
+  .print-card,
+  .paper-card {
     break-inside: avoid;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #d6d0c4 !important;
     box-shadow: none !important;
-    margin-bottom: 12px !important;
+    background: #ffffff !important;
+    margin-bottom: 14px !important;
   }
 }
 
