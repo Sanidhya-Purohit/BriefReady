@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: #f8f9fa;
+  --color-surface: #ffffff;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
+  --color-cobalt: #2563eb;
+  --color-cobalt-hover: #1d4ed8;
+  --color-cobalt-soft: #eff6ff;
+
+  --color-confirmed-fg: #059669;
+  --color-confirmed-bg: #ecfdf5;
+  --color-confirmed-border: #a7f3d0;
+
+  --color-unclear-fg: #d97706;
+  --color-unclear-bg: #fffbeb;
+  --color-unclear-border: #fde68a;
+
+  --color-missing-fg: #e11d48;
+  --color-missing-bg: #fff1f2;
+  --color-missing-border: #fecdd3;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Crisp custom scrollbars for split-pane workspace */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Accessible focus ring consistency */
+*:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Active highlight pulse when clicking an audit card */
+@keyframes highlightPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}
+
+.highlight-pulse {
+  animation: highlightPulse 0.9s ease-out;
+}
+
+/* Print-PDF stylesheet — hides app chrome and renders a crisp client-ready brief */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .print-card {
+    break-inside: avoid;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    margin-bottom: 12px !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
