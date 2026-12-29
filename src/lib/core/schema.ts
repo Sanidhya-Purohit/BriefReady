@@ -257,6 +257,37 @@ export const PersistedSessionSchema = z.object({
 });
 export type PersistedSession = z.infer<typeof PersistedSessionSchema>;
 
+export const WorkspaceTabSchema = z.enum(["audit", "brief", "reply"]);
+export type WorkspaceTab = z.infer<typeof WorkspaceTabSchema>;
+
+export const ProjectRecordSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  clientName: z.string(),
+  pinned: z.boolean(),
+  archived: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  rawInput: z.string(),
+  piiMasked: z.boolean(),
+  maskHandles: z.boolean(),
+  selectedSampleId: z.string().nullable(),
+  analysis: AnalysisResultSchema.nullable(),
+  lastDiff: FollowUpDiffSchema.nullable(),
+  history: z.array(SessionSnapshotSchema),
+  followUpRound: z.number().int().min(0),
+  activeTab: WorkspaceTabSchema,
+});
+export type ProjectRecord = z.infer<typeof ProjectRecordSchema>;
+
+export const WorkspaceStateSchema = z.object({
+  schemaVersion: z.literal(2),
+  activeProjectId: z.string().min(1),
+  projects: z.array(ProjectRecordSchema).min(1),
+  savedAt: z.string(),
+});
+export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
+
 /** API Request Validation Schemas */
 export const MAX_TEXT_CHARS = 20_000;
 export const MAX_FOLLOWUP_CHARS = 10_000;
