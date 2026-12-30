@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   ClipboardCheck,
   FileSearch,
   MessageSquareQuote,
@@ -20,6 +22,9 @@ import { ReadinessHeader } from "@/components/ReadinessHeader";
 import { ReplyStudioTab } from "@/components/ReplyStudioTab";
 import { SourcePane } from "@/components/SourcePane";
 import { TopNav } from "@/components/TopNav";
+import { ReviewSkeleton } from "@/components/motion/ReviewSkeleton";
+import { SlidingPillGroup } from "@/components/motion/SlidingPillGroup";
+import { SPRING_POP, STUDIO_EASE } from "@/components/motion/presets";
 import { SAMPLE_REQUESTS, type SampleRequest } from "@/lib/core/dimensionsLibrary";
 import { buildQuestionsFromAudit } from "@/lib/core/fallbackParser";
 import { scrubPii } from "@/lib/core/piiScrubber";
@@ -574,6 +579,7 @@ export default function BriefReadyPage() {
         : 2;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen flex flex-col">
       <TopNav
         serverMode={serverMode}
@@ -608,17 +614,24 @@ export default function BriefReadyPage() {
 
       <main className="print-container mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-7">
         {viewMode === "overview" ? (
-          <ProjectsOverview
-            projects={workspace.projects}
-            activeProjectId={activeProject.id}
-            onSelectProject={handleSelectProject}
-            onNewProject={handleNewProject}
-            onTogglePin={handleTogglePin}
-            onToggleArchive={handleToggleArchive}
-            onDuplicate={handleDuplicateProject}
-            onDelete={handleDeleteProject}
-            onBackToWorkspace={() => setViewMode("workspace")}
-          />
+          <motion.div
+            key="overview"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: STUDIO_EASE }}
+          >
+            <ProjectsOverview
+              projects={workspace.projects}
+              activeProjectId={activeProject.id}
+              onSelectProject={handleSelectProject}
+              onNewProject={handleNewProject}
+              onTogglePin={handleTogglePin}
+              onToggleArchive={handleToggleArchive}
+              onDuplicate={handleDuplicateProject}
+              onDelete={handleDeleteProject}
+              onBackToWorkspace={() => setViewMode("workspace")}
+            />
+          </motion.div>
         ) : (
           <>
             {/* Editorial Landing Header (only for a fresh blank project) */}
@@ -756,7 +769,9 @@ export default function BriefReadyPage() {
               </div>
 
               <div className="print-container space-y-4 lg:col-span-7">
-                {!activeProject.analysis || !readiness ? (
+                {isAnalyzing ? (
+                  <ReviewSkeleton />
+                ) : !activeProject.analysis || !readiness ? (
                   <HeroPreviewGraphic onStartDemo={handleOneClickDemo} />
                 ) : (
                   <>
@@ -806,63 +821,41 @@ export default function BriefReadyPage() {
                       />
                     </div>
 
-                    {/* Pill Workspace Tabs */}
-                    <div
-                      className="no-print paper-card flex items-center gap-1 rounded-full p-1"
-                      role="tablist"
-                      aria-label="Workspace sections"
-                    >
-                      {[
-                        {
-                          key: "audit" as const,
-                          label: "Review",
-                          badge: `${activeProject.analysis.auditItems.length}`,
-                          icon: FileSearch,
-                        },
-                        {
-                          key: "brief" as const,
-                          label: "Brief & PDF",
-                          badge: `${activeProject.analysis.deliverablesChecklist.length}`,
-                          icon: ClipboardCheck,
-                        },
-                        {
-                          key: "reply" as const,
-                          label: "Client note",
-                          badge: `${Math.min(activeProject.analysis.clientQuestions.filter((q) => q.includeInReply).length, 5)}`,
-                          icon: MessageSquareQuote,
-                        },
-                      ].map((tab) => {
-                        const Icon = tab.icon;
-                        const active = activeTab === tab.key;
-                        return (
-                          <button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() =>
-                              updateActiveProject((p) => ({ ...p, activeTab: tab.key }), false)
-                            }
-                            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition ${
-                              active
-                                ? "bg-ink text-surface shadow-xs"
-                                : "text-ink-muted hover:bg-surface-warm hover:text-ink"
-                            }`}
-                          >
-                            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{tab.label}</span>
-                            <span
-                              className={`hidden sm:inline rounded-full px-1.5 py-0.5 font-mono text-[10px] ${
-                                active
-                                  ? "bg-white/15 text-white"
-                                  : "bg-surface-warm text-ink-subtle"
-                              }`}
-                            >
-                              {tab.badge}
-                            </span>
-                          </button>
-                        );
-                      })}
+                    {/* Animated Shared-Element Workspace Tabs */}
+                    <div className="no-print paper-card rounded-full p-0.5">
+                      <SlidingPillGroup<WorkspaceTab>
+                        layoutId="workspace-tab-pill"
+                        ariaLabel="Workspace sections"
+                        fullWidth
+                        value={activeTab}
+                        onChange={(tabKey) =>
+                          updateActiveProject((p) => ({ ...p, activeTab: tabKey }), false)
+                        }
+                        options={[
+                          {
+                            key: "audit",
+                            label: "Review",
+                            badge: activeProject.analysis.auditItems.length,
+                            icon: FileSearch,
+                          },
+                          {
+                            key: "brief",
+                            label: "Brief & PDF",
+                            badge: activeProject.analysis.deliverablesChecklist.length,
+                            icon: ClipboardCheck,
+                          },
+                          {
+                            key: "reply",
+                            label: "Client note",
+                            badge: Math.min(
+                              activeProject.analysis.clientQuestions.filter((q) => q.includeInReply)
+                                .length,
+                              5
+                            ),
+                            icon: MessageSquareQuote,
+                          },
+                        ]}
+                      />
                     </div>
 
                     <div className={activeTab === "audit" ? "block" : "hidden"}>
@@ -1066,15 +1059,24 @@ export default function BriefReadyPage() {
         />
       )}
 
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-surface shadow-lg"
-        >
-          {toastMessage}
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            key={toastMessage}
+            initial={{ opacity: 0, y: 18, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.95 }}
+            transition={SPRING_POP}
+            role="status"
+            aria-live="polite"
+            className="no-print fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-surface shadow-[0_12px_32px_-8px_rgba(23,22,20,0.45)]"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#5fd1a5]" aria-hidden="true" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

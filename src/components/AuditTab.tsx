@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   Check,
@@ -11,6 +12,8 @@ import {
 } from "lucide-react";
 import type { AuditItem, AuditStatus, QuoteSpan } from "@/lib/core/schema";
 import { ProvenanceBadge, ReworkRiskBadge, StatusBadge } from "./StatusBadge";
+import { SlidingPillGroup } from "./motion/SlidingPillGroup";
+import { STUDIO_EASE } from "./motion/presets";
 
 interface AuditTabProps {
   items: AuditItem[];
@@ -64,39 +67,19 @@ export function AuditTab({
 
   return (
     <div className="space-y-4">
-      {/* Filter Pills */}
-      <div
-        className="flex flex-wrap items-center gap-1.5"
-        role="tablist"
-        aria-label="Filter scope items"
-      >
-        {(["All", "Confirmed", "Unclear", "Missing"] as FilterKey[]).map((key) => {
-          const active = filter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setFilter(key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                active
-                  ? "border-ink bg-ink text-surface shadow-xs"
-                  : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
-              }`}
-            >
-              <span>{key}</span>
-              <span
-                className={`font-mono text-[11px] ${
-                  active ? "text-stone-300" : "text-ink-subtle"
-                }`}
-              >
-                {counts[key]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Animated Shared-Element Filter Pills */}
+      <SlidingPillGroup<FilterKey>
+        layoutId="audit-filter-pill"
+        ariaLabel="Filter scope items"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { key: "All", label: "All", badge: counts.All },
+          { key: "Confirmed", label: "Confirmed", badge: counts.Confirmed },
+          { key: "Unclear", label: "Unclear", badge: counts.Unclear },
+          { key: "Missing", label: "Missing", badge: counts.Missing },
+        ]}
+      />
 
       {/* Checklist Cards */}
       {filtered.length === 0 ? (
@@ -105,7 +88,7 @@ export function AuditTab({
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((item) => {
+          {filtered.map((item, idx) => {
             const isEditing = editingId === item.id;
             const isFocused = focusedItemId === item.id;
             const isNewFollowUp =
@@ -119,9 +102,17 @@ export function AuditTab({
                   : "before:bg-missing-fg";
 
             return (
-              <article
+              <motion.article
                 id={`card-${item.id}`}
                 key={item.id}
+                layout="position"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.28,
+                  delay: Math.min(idx * 0.03, 0.21),
+                  ease: STUDIO_EASE,
+                }}
                 className={`paper-card relative overflow-hidden rounded-2xl p-4 pl-5 transition before:absolute before:bottom-3 before:left-0 before:top-3 before:w-1 before:rounded-r-full ${leftStripe} ${
                   isFocused
                     ? "ring-2 ring-brand border-brand"
@@ -227,64 +218,72 @@ export function AuditTab({
                   </div>
                 )}
 
-                {/* Inline Manual Editor */}
-                {isEditing && (
-                  <div className="mt-3 space-y-2.5 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5">
-                    <label
-                      htmlFor={`resolve-${item.id}`}
-                      className="block text-xs font-semibold text-ink"
+                {/* Inline Manual Editor with smooth expand */}
+                <AnimatePresence initial={false}>
+                  {isEditing && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: STUDIO_EASE }}
+                      className="mt-3 space-y-2.5 rounded-xl border border-brand-border bg-brand-soft/60 p-3.5"
                     >
-                      Record confirmed detail for {item.dimension}
-                    </label>
-                    {item.suggestedOptions.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {item.suggestedOptions.map((opt) => (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => setDraftValue(opt.replace(/^[A-D]\)\s*/i, ""))}
-                            className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:border-brand hover:text-brand"
-                          >
-                            {opt}
-                          </button>
-                        ))}
+                      <label
+                        htmlFor={`resolve-${item.id}`}
+                        className="block text-xs font-semibold text-ink"
+                      >
+                        Record confirmed detail for {item.dimension}
+                      </label>
+                      {item.suggestedOptions.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {item.suggestedOptions.map((opt) => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setDraftValue(opt.replace(/^[A-D]\)\s*/i, ""))}
+                              className="rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:border-brand hover:text-brand active:scale-[0.97]"
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <input
+                        id={`resolve-${item.id}`}
+                        type="text"
+                        value={draftValue}
+                        onChange={(e) => setDraftValue(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") submitManual(item.id);
+                          if (e.key === "Escape") setEditingId(null);
+                        }}
+                        placeholder="Type the agreed answer..."
+                        className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                        autoFocus
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted hover:text-ink"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={draftValue.trim().length === 0}
+                          onClick={() => submitManual(item.id)}
+                          className="inline-flex items-center gap-1 rounded-full bg-confirmed-fg px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#09553f] disabled:opacity-45 active:scale-[0.97]"
+                        >
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          Save answer
+                        </button>
                       </div>
-                    )}
-                    <input
-                      id={`resolve-${item.id}`}
-                      type="text"
-                      value={draftValue}
-                      onChange={(e) => setDraftValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") submitManual(item.id);
-                        if (e.key === "Escape") setEditingId(null);
-                      }}
-                      placeholder="Type the agreed answer..."
-                      className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
-                      autoFocus
-                    />
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-muted hover:text-ink"
-                      >
-                        <X className="h-3 w-3" aria-hidden="true" />
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={draftValue.trim().length === 0}
-                        onClick={() => submitManual(item.id)}
-                        className="inline-flex items-center gap-1 rounded-full bg-confirmed-fg px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#09553f] disabled:opacity-45"
-                      >
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                        Save answer
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </article>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.article>
             );
           })}
         </div>

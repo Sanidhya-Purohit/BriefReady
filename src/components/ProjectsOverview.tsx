@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   Archive,
   ArchiveRestore,
@@ -21,6 +22,9 @@ import {
 } from "@/lib/core/workspace";
 import type { ProjectRecord } from "@/lib/core/schema";
 import { MiniReadinessRing } from "./MiniReadinessRing";
+import { SpotlightCard } from "./motion/SpotlightCard";
+import { SlidingPillGroup } from "./motion/SlidingPillGroup";
+import { STUDIO_EASE } from "./motion/presets";
 
 interface ProjectsOverviewProps {
   projects: ProjectRecord[];
@@ -109,40 +113,23 @@ export function ProjectsOverview({
         ))}
       </div>
 
-      {/* Search + Filter Bar */}
+      {/* Search + Animated Filter Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(
-            [
-              { key: "all", label: "Active", count: summary.totalActive },
-              { key: "ready", label: "Ready", count: summary.readyCount },
-              { key: "waiting", label: "Waiting", count: summary.waitingCount },
-              { key: "draft", label: "Drafts", count: summary.draftCount },
-              { key: "archived", label: "Archived", count: summary.archivedCount },
-            ] as const
-          )
-            .filter((f) => f.key !== "archived" || f.count > 0 || filter === "archived")
-            .map((chip) => {
-              const active = filter === chip.key;
-              return (
-                <button
-                  key={chip.key}
-                  type="button"
-                  onClick={() => setFilter(chip.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    active
-                      ? "border-ink bg-ink text-surface"
-                      : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
-                  }`}
-                >
-                  <span>{chip.label}</span>
-                  <span className={`font-mono text-[10.5px] ${active ? "text-stone-300" : "text-ink-subtle"}`}>
-                    {chip.count}
-                  </span>
-                </button>
-              );
-            })}
-        </div>
+        <SlidingPillGroup<ProjectFilterKey>
+          layoutId="overview-filter-pill"
+          ariaLabel="Filter projects"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { key: "all", label: "Active", badge: summary.totalActive },
+            { key: "ready", label: "Ready", badge: summary.readyCount },
+            { key: "waiting", label: "Waiting", badge: summary.waitingCount },
+            { key: "draft", label: "Drafts", badge: summary.draftCount },
+            ...(summary.archivedCount > 0 || filter === "archived"
+              ? [{ key: "archived" as const, label: "Archived", badge: summary.archivedCount }]
+              : []),
+          ]}
+        />
 
         <div className="relative sm:w-64">
           <Search
@@ -177,7 +164,7 @@ export function ProjectsOverview({
           </button>
         )}
 
-        {visible.map((project) => {
+        {visible.map((project, idx) => {
           const status = deriveProjectStatus(project);
           const title = getProjectDisplayTitle(project);
           const isActive = project.id === activeProjectId;
@@ -192,12 +179,19 @@ export function ProjectsOverview({
                   : "border-line bg-surface-warm text-ink-muted";
 
           return (
-            <article
+            <motion.div
               key={project.id}
-              className={`paper-card paper-card-hover flex flex-col justify-between rounded-2xl p-5 ${
-                isActive ? "ring-2 ring-brand border-brand" : ""
-              }`}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.24), ease: STUDIO_EASE }}
             >
+              <SpotlightCard
+                as="article"
+                spotlightColor="rgba(217, 70, 47, 0.07)"
+                className={`paper-card paper-card-hover flex h-full flex-col justify-between rounded-2xl p-5 ${
+                  isActive ? "ring-2 ring-brand border-brand" : ""
+                }`}
+              >
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
@@ -291,7 +285,8 @@ export function ProjectsOverview({
                   </button>
                 </div>
               </div>
-            </article>
+              </SpotlightCard>
+            </motion.div>
           );
         })}
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Clapperboard,
@@ -26,6 +27,8 @@ import {
   type AnalyzeAttachment,
   type QuoteSpan,
 } from "@/lib/core/schema";
+import { SpotlightCard } from "./motion/SpotlightCard";
+import { STUDIO_EASE } from "./motion/presets";
 
 interface SourcePaneProps {
   rawInput: string;
@@ -454,7 +457,7 @@ export function SourcePane({
             <span className="text-[11px] text-ink-subtle">One click to fill</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {SAMPLE_REQUESTS.map((sample) => {
+            {SAMPLE_REQUESTS.map((sample, idx) => {
               const meta = SAMPLE_META[sample.id] ?? {
                 subtitle: sample.title,
                 tag: sample.pillLabel,
@@ -465,33 +468,42 @@ export function SourcePane({
               const selected = selectedSampleId === sample.id;
 
               return (
-                <button
+                <motion.div
                   key={sample.id}
-                  type="button"
-                  onClick={() => onLoadSample(sample)}
-                  className={`paper-card paper-card-hover flex items-start gap-3 rounded-xl p-3 text-left ${
-                    selected ? "ring-2 ring-brand border-brand" : ""
-                  }`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28, delay: idx * 0.04, ease: STUDIO_EASE }}
                 >
-                  <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${meta.tint}`}
+                  <SpotlightCard
+                    as="button"
+                    onClick={() => onLoadSample(sample)}
+                    spotlightColor="rgba(217, 70, 47, 0.09)"
+                    className={`paper-card paper-card-hover w-full rounded-xl p-3 text-left ${
+                      selected ? "ring-2 ring-brand border-brand" : ""
+                    }`}
                   >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-xs font-bold text-ink">
-                        {sample.pillLabel}
-                      </span>
-                      <span className="rounded-full bg-surface-warm px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-ink-subtle border border-line">
-                        {meta.tag}
-                      </span>
+                    <div className="flex w-full items-start gap-3">
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${meta.tint}`}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-bold text-ink">
+                            {sample.pillLabel}
+                          </span>
+                          <span className="rounded-full bg-surface-warm px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-ink-subtle border border-line">
+                            {meta.tag}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                          {meta.subtitle}
+                        </p>
+                      </div>
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-ink-muted">
-                      {meta.subtitle}
-                    </p>
-                  </div>
-                </button>
+                  </SpotlightCard>
+                </motion.div>
               );
             })}
           </div>

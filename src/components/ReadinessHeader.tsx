@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import {
   AlertCircle,
   CheckCircle2,
@@ -17,6 +18,7 @@ import type {
 import { ScopeGauge } from "./ScopeGauge";
 import { DimensionMosaic } from "./DimensionMosaic";
 import { ProgressChart } from "./ProgressChart";
+import { STUDIO_EASE } from "./motion/presets";
 
 interface ReadinessHeaderProps {
   analysis: AnalysisResult;
@@ -53,8 +55,11 @@ export function ReadinessHeader({
     analysis.verificationSummary;
 
   return (
-    <section
-      className="paper-card animate-card-in rounded-2xl p-5 sm:p-6 space-y-5"
+    <motion.section
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.34, ease: STUDIO_EASE }}
+      className="paper-card rounded-2xl p-5 sm:p-6 space-y-5"
       aria-label="Scope Readiness Overview"
     >
       {/* Top Hero Row: Radial Gauge + Title & Gate */}
@@ -67,6 +72,7 @@ export function ReadinessHeader({
             missing={readiness.missingCount}
             total={readiness.totalDimensions}
             size={132}
+            celebrate={readiness.gate === "safe_to_quote"}
           />
         </div>
 
@@ -160,6 +166,6 @@ export function ReadinessHeader({
 
       {/* Round-Trip Progress Chart (renders automatically once >= 2 snapshots exist) */}
       <ProgressChart history={history} />
-    </section>
+    </motion.section>
   );
 }

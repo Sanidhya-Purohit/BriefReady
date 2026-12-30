@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Archive,
   ArchiveRestore,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/core/workspace";
 import type { ProjectRecord } from "@/lib/core/schema";
 import { MiniReadinessRing } from "./MiniReadinessRing";
+import { SPRING_SHEET } from "./motion/presets";
 
 interface ProjectDrawerProps {
   open: boolean;
@@ -96,8 +98,6 @@ export function ProjectDrawer({
     [projects, query, filter]
   );
 
-  if (!open) return null;
-
   const startEdit = (p: ProjectRecord) => {
     setEditingId(p.id);
     setEditName(getProjectDisplayTitle(p));
@@ -110,20 +110,32 @@ export function ProjectDrawer({
   };
 
   return (
-    <div
-      className="no-print fixed inset-0 z-50 flex"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Projects switcher"
-    >
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-ink/35 backdrop-blur-[2px]"
-        onClick={onClose}
-      />
+    <AnimatePresence>
+      {open && (
+        <div
+          className="no-print fixed inset-0 z-50 flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Projects switcher"
+        >
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-ink/35 backdrop-blur-[3px]"
+            onClick={onClose}
+          />
 
-      {/* Slide-Over Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-[390px] flex-col border-r border-line bg-surface shadow-2xl">
+          {/* Slide-Over Panel */}
+          <motion.aside
+            initial={{ x: "-100%", opacity: 0.9 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: "-100%", opacity: 0.9 }}
+            transition={SPRING_SHEET}
+            className="relative z-10 flex h-full w-full max-w-[390px] flex-col border-r border-line bg-surface shadow-2xl"
+          >
         {/* Header */}
         <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-warm px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -394,7 +406,9 @@ export function ProjectDrawer({
             Ctrl K
           </kbd>
         </div>
-      </aside>
-    </div>
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

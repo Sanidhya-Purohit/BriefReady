@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Eye, Mail, MessageCircle, Pencil } from "lucide-react";
 import { buildSafeMailtoUrl } from "@/lib/core/exportUtils";
 import {
@@ -9,6 +10,8 @@ import {
   type ReplyTone,
 } from "@/lib/core/replyComposer";
 import type { AnalysisResult } from "@/lib/core/schema";
+import { SlidingPillGroup } from "./motion/SlidingPillGroup";
+import { STUDIO_EASE } from "./motion/presets";
 
 interface ReplyStudioTabProps {
   analysis: AnalysisResult;
@@ -55,96 +58,57 @@ export function ReplyStudioTab({
   return (
     <div className="space-y-4">
       <div className="paper-card rounded-2xl p-5 space-y-4">
-        {/* Controls Row: Only Email & WhatsApp */}
+        {/* Controls Row: Animated Sliding Pills */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1.5">
             <span className="block text-[10.5px] font-bold uppercase tracking-wider text-ink-subtle">
               Send via
             </span>
-            <div className="inline-flex rounded-full border border-line bg-surface-warm p-1">
-              {[
-                { key: "email" as const, label: "Email", icon: Mail },
-                { key: "dm" as const, label: "WhatsApp", icon: MessageCircle },
-              ].map((opt) => {
-                const Icon = opt.icon;
-                const active = channel === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setChannel(opt.key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "bg-ink text-surface shadow-xs"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SlidingPillGroup<ReplyChannel>
+              layoutId="reply-channel-pill"
+              ariaLabel="Send channel"
+              value={channel}
+              onChange={setChannel}
+              options={[
+                { key: "email", label: "Email", icon: Mail },
+                { key: "dm", label: "WhatsApp", icon: MessageCircle },
+              ]}
+            />
           </div>
 
           <div className="space-y-1.5">
             <span className="block text-[10.5px] font-bold uppercase tracking-wider text-ink-subtle">
               Tone
             </span>
-            <div className="inline-flex rounded-full border border-line bg-surface-warm p-1">
-              {[
-                { key: "warm" as const, label: "Friendly" },
-                { key: "direct" as const, label: "Concise" },
-                { key: "formal" as const, label: "Formal" },
-              ].map((opt) => {
-                const active = tone === opt.key;
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setTone(opt.key)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                      active
-                        ? "bg-surface text-ink shadow-xs border border-line"
-                        : "text-ink-muted hover:text-ink"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
+            <SlidingPillGroup<ReplyTone>
+              layoutId="reply-tone-pill"
+              variant="light"
+              ariaLabel="Message tone"
+              value={tone}
+              onChange={setTone}
+              options={[
+                { key: "warm", label: "Friendly" },
+                { key: "direct", label: "Concise" },
+                { key: "formal", label: "Formal" },
+              ]}
+            />
           </div>
         </div>
 
         {/* Preview / Edit Toggle */}
         <div className="flex items-center justify-between border-t border-line pt-3">
-          <div className="inline-flex rounded-full border border-line bg-surface-warm p-0.5">
-            <button
-              type="button"
-              onClick={() => setViewMode("preview")}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
-                viewMode === "preview"
-                  ? "bg-surface text-ink shadow-xs"
-                  : "text-ink-subtle hover:text-ink"
-              }`}
-            >
-              <Eye className="h-3 w-3" aria-hidden="true" />
-              Preview
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("edit")}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold transition ${
-                viewMode === "edit"
-                  ? "bg-surface text-ink shadow-xs"
-                  : "text-ink-subtle hover:text-ink"
-              }`}
-            >
-              <Pencil className="h-3 w-3" aria-hidden="true" />
-              Edit text
-            </button>
-          </div>
+          <SlidingPillGroup<"preview" | "edit">
+            layoutId="reply-mode-pill"
+            variant="light"
+            size="sm"
+            ariaLabel="View mode"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              { key: "preview", label: "Preview", icon: Eye },
+              { key: "edit", label: "Edit text", icon: Pencil },
+            ]}
+          />
 
           <span className="text-[11px] text-ink-subtle">
             {Math.min(selectedCount, 5)}{" "}
@@ -153,7 +117,15 @@ export function ReplyStudioTab({
           </span>
         </div>
 
-        {/* Realistic Preview Frame OR Editable Textarea */}
+        {/* Realistic Preview Frame OR Editable Textarea with smooth transition */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${viewMode}-${channel}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18, ease: STUDIO_EASE }}
+          >
         {viewMode === "preview" ? (
           channel === "dm" ? (
             <div className="rounded-2xl border border-line bg-[#EFEAE2] p-4 sm:p-5">
@@ -216,6 +188,8 @@ export function ReplyStudioTab({
             />
           </div>
         )}
+          </motion.div>
+        </AnimatePresence>
 
         {/* Action Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">

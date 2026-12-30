@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, Layers, MinusCircle, X } from "lucide-react";
 import { DOMAINS, MASTER_DIMENSIONS } from "@/lib/core/dimensionsLibrary";
 import type { AnalysisResult } from "@/lib/core/schema";
+import { SPRING_SHEET } from "./motion/presets";
 
 interface DimensionMatrixModalProps {
   open: boolean;
@@ -25,24 +27,32 @@ export function DimensionMatrixModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   const activeDims = MASTER_DIMENSIONS.filter(
     (d) => d.domain === analysis.detectedDomain
   );
 
   return (
-    <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="matrix-title"
-      onClick={onClose}
-    >
-      <div
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[3px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="matrix-title"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={SPRING_SHEET}
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="flex items-start justify-between border-b border-line bg-surface-warm px-5 py-4">
           <div className="flex items-start gap-2.5">
             <div className="mt-0.5 rounded-lg bg-brand-soft p-1.5 text-brand">
@@ -126,7 +136,9 @@ export function DimensionMatrixModal({
             </div>
           </section>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
