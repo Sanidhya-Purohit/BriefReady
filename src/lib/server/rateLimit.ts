@@ -30,7 +30,7 @@ export interface RateLimitResult {
 
 /**
  * Sliding-window in-memory IP rate limiter.
- * Zero external DB required for stateless hackathon deployment;
+ * Zero external DB required for stateless deployment;
  * can be swapped with Upstash Redis for multi-region production.
  */
 export function checkRateLimit(
