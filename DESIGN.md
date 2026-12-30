@@ -3,24 +3,24 @@
 > Crafted editorial workspace for freelancers and small teams. Zero generic SaaS templates, zero neon/purple AI gradients, zero decorative clutter.
 
 ## 1. Visual Atmosphere
-**Warm Studio Paper / Tactile Drafting Desk** — calm, credible, human, and immediately legible without a walkthrough.
+**Daylight Studio Alabaster + Deep Cerulean** — crisp, executive, trustworthy, and immediately legible without a walkthrough.
 
-- Paper cards sit on a warm parchment desk (`#F5F2EB`) with a whisper-quiet drafting dot grid and subtle grain texture.
-- Inner top highlights (`inset 0 1px 0 rgba(255,255,255,0.8)`) and warm low-opacity shadows replace harsh black drop shadows or flat wireframe borders.
+- Crisp white elevated cards (`#FFFFFF`) sit on a cool-neutral studio alabaster canvas (`#F4F6FA`) with subtle cerulean/sage ambient wash and a fine geometric dot grid.
+- Top specular highlights (`inset 0 1px 0 rgba(255,255,255,1)`) and soft layered shadows replace flat wireframes or heavy black drop shadows.
 
 ## 2. Color Tokens
 | Role | Token | Hex | Usage |
 | :--- | :--- | :--- | :--- |
-| Canvas | `--color-canvas` | `#F5F2EB` | Main drafting desk background |
-| Surface | `--color-surface` | `#FFFDF9` | Elevated paper cards, sheets, dialogs |
-| Surface Warm | `--color-surface-warm` | `#FAF7F0` | Inset rows, previews, secondary pills |
-| Hairline | `--color-line` | `#E2DCD0` | Primary 1px borders |
-| Ink | `--color-ink` | `#171614` | Primary headings, active pills, dark controls |
-| Muted Ink | `--color-ink-muted` | `#524D45` | Body copy, secondary descriptions |
-| Signal Brand | `--color-brand` | `#D9462F` | Primary CTAs, brand mark, active focus ring |
-| Confirmed | `--color-confirmed-fg` / `bg` | `#0D6E52` / `#E9F6F0` | Verbatim-verified facts, Ready to quote |
-| Unclear | `--color-unclear-fg` / `bg` | `#A65F04` / `#FEF6E4` | Vague terms, needs clarification |
-| Missing | `--color-missing-fg` / `bg` | `#B41D42` / `#FDEEF2` | Missing decisions, Hold quote |
+| Canvas | `--color-canvas` | `#F4F6FA` | Main workspace backdrop |
+| Surface | `--color-surface` | `#FFFFFF` | Elevated cards, sheets, dialogs |
+| Surface Warm | `--color-surface-warm` | `#F7F9FC` | Inset rows, previews, secondary pills |
+| Hairline | `--color-line` | `#E2E8F0` | Primary 1px borders |
+| Ink | `--color-ink` | `#101828` | Primary headings, active pills, dark controls |
+| Muted Ink | `--color-ink-muted` | `#475467` | Body copy, secondary descriptions |
+| Signal Brand | `--color-brand` | `#035388` | Primary CTAs, brand stamp, active focus ring |
+| Confirmed | `--color-confirmed-fg` / `bg` | `#067647` / `#ECFDF3` | Verbatim-verified facts, Ready to quote |
+| Unclear | `--color-unclear-fg` / `bg` | `#B54708` / `#FFFAEB` | Vague terms, needs clarification |
+| Missing | `--color-missing-fg` / `bg` | `#C01048` / `#FFF1F3` | Missing decisions, Hold quote |
 
 ## 3. Typography Pairing
 - **Display & Score Numerals:** `Fraunces` (optical editorial serif, weights `400–700`, tight tracking `-0.02em`)

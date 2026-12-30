@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import type { AuditItem } from "@/lib/core/schema";
 import { Check, HelpCircle, Minus } from "lucide-react";
 
@@ -43,11 +44,13 @@ export function DimensionMosaic({ items, onSelectItem }: DimensionMosaicProps) {
             .replace(" & Domain", "");
 
           return (
-            <button
+            <motion.button
               key={item.id}
               type="button"
+              whileHover={{ y: -2, scale: 1.015 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => onSelectItem(item)}
-              className={`group flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition hover:-translate-y-0.5 ${classes}`}
+              className={`group flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${classes}`}
               title={`${item.dimension}: ${item.status} — ${item.summary}`}
             >
               <span className="shrink-0">
@@ -62,7 +65,7 @@ export function DimensionMosaic({ items, onSelectItem }: DimensionMosaicProps) {
               <span className="truncate text-[11px] font-semibold leading-tight text-ink">
                 {shortLabel}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>

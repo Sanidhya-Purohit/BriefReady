@@ -64,11 +64,31 @@ export function BriefTab({
 
   return (
     <div className="space-y-5">
-      {/* Export Bar */}
-      <div className="no-print paper-card flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3">
-        <span className="text-xs font-medium text-ink-muted">
-          Client-ready brief — clean formatting, zero placeholders leaked
-        </span>
+      {/* Export Bar with mini sheet preview graphic */}
+      <div className="no-print paper-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Miniature document preview icon */}
+          <div
+            aria-hidden="true"
+            className="hidden sm:flex h-10 w-8 shrink-0 flex-col justify-between rounded-md border border-line bg-surface-warm p-1 shadow-xs"
+          >
+            <div className="space-y-1">
+              <div className="h-1 w-4 rounded-full bg-brand/80" />
+              <div className="h-0.5 w-full rounded-full bg-line-strong" />
+              <div className="h-0.5 w-5 rounded-full bg-line-strong" />
+            </div>
+            <div className="flex justify-between gap-0.5">
+              <div className="h-0.5 w-2.5 rounded-full bg-ink/40" />
+              <div className="h-0.5 w-2.5 rounded-full bg-ink/40" />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-ink">Export brief</p>
+            <p className="text-[11px] text-ink-subtle">
+              Download as PDF or copy formatted text
+            </p>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -186,7 +206,7 @@ export function BriefTab({
                   type="checkbox"
                   checked={item.checked}
                   onChange={() => onToggleDeliverable(item.id)}
-                  className="h-4 w-4 shrink-0 rounded accent-[#0D6E52]"
+                  className="h-4 w-4 shrink-0 rounded accent-[#067647]"
                   aria-label={`Mark "${item.text}" done`}
                 />
                 <input
@@ -272,7 +292,7 @@ export function BriefTab({
                 type="checkbox"
                 checked={item.enabled}
                 onChange={() => onToggleOutOfScope(item.id)}
-                className="mt-1 h-4 w-4 shrink-0 rounded accent-[#171614]"
+                className="mt-1 h-4 w-4 shrink-0 rounded accent-[#101828]"
                 aria-label={`Exclude "${item.text}"`}
               />
               <div className="min-w-0 flex-1 space-y-0.5">

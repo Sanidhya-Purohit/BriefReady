@@ -83,7 +83,7 @@ export function FollowUpPanel({
           id="followup-reply-input"
           value={followUpInput}
           onChange={(e) => onFollowUpInputChange(e.target.value.slice(0, MAX_FOLLOWUP_CHARS))}
-          placeholder="Paste the client's follow-up email or chat reply. Already confirmed manual edits stay untouched."
+          placeholder="Paste the client's reply here to update your brief."
           rows={4}
           className="w-full resize-y rounded-xl border border-line bg-surface-warm/70 px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-ink placeholder:text-ink-subtle/75 focus:border-confirmed-fg focus:bg-surface focus:outline-none"
         />

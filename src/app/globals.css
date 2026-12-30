@@ -1,41 +1,41 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Warm Studio Paper Palette — Bold, Human, Unmistakably Editorial */
-  --color-canvas: #f5f2eb;
-  --color-canvas-deep: #ede8dd;
-  --color-surface: #fffdf9;
-  --color-surface-warm: #faf7f0;
-  --color-line: #e2dcd0;
-  --color-line-strong: #cbc2b0;
+  /* Daylight Studio Alabaster + Deep Cerulean — Crisp, Executive, Timeless */
+  --color-canvas: #f4f6fa;
+  --color-canvas-deep: #eaeff5;
+  --color-surface: #ffffff;
+  --color-surface-warm: #f7f9fc;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
 
-  --color-ink: #171614;
-  --color-ink-muted: #524d45;
-  --color-ink-subtle: #787166;
+  --color-ink: #101828;
+  --color-ink-muted: #475467;
+  --color-ink-subtle: #667085;
 
-  /* Distinctive Signal Vermilion */
-  --color-cobalt: #d9462f;
-  --color-cobalt-hover: #be3822;
-  --color-cobalt-soft: #fdf0ec;
-  --color-brand: #d9462f;
-  --color-brand-hover: #be3822;
-  --color-brand-soft: #fdf0ec;
-  --color-brand-border: #f5c9be;
+  /* Signature Deep Cerulean (zero clash with Emerald / Amber / Rose) */
+  --color-cobalt: #035388;
+  --color-cobalt-hover: #023f69;
+  --color-cobalt-soft: #eef6fc;
+  --color-brand: #035388;
+  --color-brand-hover: #023f69;
+  --color-brand-soft: #eef6fc;
+  --color-brand-border: #b8dcf5;
 
-  /* Grounded Semantic Palette (WCAG AA contrast) */
-  --color-confirmed-fg: #0d6e52;
-  --color-confirmed-bg: #e9f6f0;
-  --color-confirmed-border: #addbc9;
+  /* Crisp WCAG AA Semantic Palette */
+  --color-confirmed-fg: #067647;
+  --color-confirmed-bg: #ecfdf3;
+  --color-confirmed-border: #abefc6;
 
-  --color-unclear-fg: #a65f04;
-  --color-unclear-bg: #fef6e4;
-  --color-unclear-border: #f2d38a;
+  --color-unclear-fg: #b54708;
+  --color-unclear-bg: #fffaeb;
+  --color-unclear-border: #fedf89;
 
-  --color-missing-fg: #b41d42;
-  --color-missing-bg: #fdeef2;
-  --color-missing-border: #f4becb;
+  --color-missing-fg: #c01048;
+  --color-missing-bg: #fff1f3;
+  --color-missing-border: #fecdd6;
 
-  /* Editorial Type Pairing */
+  /* Refined Editorial Type Pairing */
   --font-display: var(--font-fraunces), Georgia, Cambria, serif;
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -49,25 +49,25 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Tactile drafting desk background with subtle warm ambient light + dot grid */
+/* Crisp Studio Desk backdrop with subtle cerulean & sage ambient wash + fine grid */
 .desk-surface {
-  background-color: #f5f2eb;
+  background-color: #f4f6fa;
   background-image:
-    radial-gradient(ellipse 80% 50% at 15% -5%, rgba(217, 70, 47, 0.055), transparent 60%),
-    radial-gradient(ellipse 65% 45% at 90% 5%, rgba(13, 110, 82, 0.05), transparent 60%),
-    radial-gradient(rgba(23, 22, 20, 0.052) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 20px 20px;
+    radial-gradient(ellipse 75% 48% at 8% -8%, rgba(3, 83, 136, 0.085), transparent 62%),
+    radial-gradient(ellipse 65% 42% at 92% 2%, rgba(6, 118, 71, 0.06), transparent 58%),
+    radial-gradient(rgba(16, 24, 40, 0.048) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
   background-attachment: fixed;
 }
 
-/* Tactile warm paper card with crisp inner top highlight bevel */
+/* Elevated crisp white card with subtle top specular highlight */
 .paper-card {
-  background: #fffdf9;
-  border: 1px solid #e2dcd0;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 1px 2px rgba(23, 22, 20, 0.045),
-    0 10px 28px -18px rgba(23, 22, 20, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 1px 2px rgba(16, 24, 40, 0.04),
+    0 12px 28px -18px rgba(16, 24, 40, 0.14);
 }
 
 .paper-card-hover {
@@ -78,46 +78,46 @@ body {
 
 .paper-card-hover:hover {
   transform: translateY(-2px);
-  border-color: #cbc2b0;
+  border-color: #c5d1e0;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 3px 6px rgba(23, 22, 20, 0.055),
-    0 18px 34px -18px rgba(23, 22, 20, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 10px -2px rgba(16, 24, 40, 0.06),
+    0 20px 36px -18px rgba(3, 83, 136, 0.18);
 }
 
 .paper-card-hover:active {
   transform: translateY(0) scale(0.99);
 }
 
-/* Real highlighter pen stroke effect */
+/* Soft highlighter strokes for verbatim evidence quotes */
 .marker-confirmed {
   background: linear-gradient(
     104deg,
-    rgba(173, 219, 201, 0) 0.9%,
-    rgba(124, 214, 179, 0.72) 2.4%,
-    rgba(124, 214, 179, 0.56) 95.8%,
-    rgba(173, 219, 201, 0) 99%
+    rgba(171, 239, 198, 0) 0.9%,
+    rgba(130, 224, 170, 0.72) 2.4%,
+    rgba(130, 224, 170, 0.56) 95.8%,
+    rgba(171, 239, 198, 0) 99%
   );
   padding: 0.05em 0.25em;
   border-radius: 3px;
-  color: #084231;
+  color: #054f31;
 }
 
 .marker-unclear {
   background: linear-gradient(
     104deg,
-    rgba(242, 211, 138, 0) 0.9%,
-    rgba(251, 206, 97, 0.78) 2.4%,
-    rgba(251, 206, 97, 0.6) 95.8%,
-    rgba(242, 211, 138, 0) 99%
+    rgba(254, 223, 137, 0) 0.9%,
+    rgba(253, 208, 102, 0.78) 2.4%,
+    rgba(253, 208, 102, 0.6) 95.8%,
+    rgba(254, 223, 137, 0) 99%
   );
   padding: 0.05em 0.25em;
   border-radius: 3px;
-  color: #5c3400;
+  color: #713b04;
 }
 
-/* Warm kinetic shimmer for ReviewSkeleton */
-@keyframes warmShimmer {
+/* Cool kinetic shimmer for loading skeleton */
+@keyframes coolShimmer {
   0% {
     background-position: -220% 0;
   }
@@ -129,23 +129,23 @@ body {
 .skeleton-bar {
   background: linear-gradient(
     90deg,
-    #efeae0 0%,
-    #f9f6ef 45%,
-    #e7e0d2 65%,
-    #efeae0 100%
+    #edf1f7 0%,
+    #f8fafc 45%,
+    #e2e8f0 65%,
+    #edf1f7 100%
   );
   background-size: 220% 100%;
-  animation: warmShimmer 1.45s ease-in-out infinite;
+  animation: coolShimmer 1.4s ease-in-out infinite;
 }
 
 .skeleton-shimmer {
   background: conic-gradient(
     from 0deg,
-    rgba(217, 70, 47, 0.14),
-    rgba(13, 110, 82, 0.12),
-    transparent 60%
+    rgba(3, 83, 136, 0.18),
+    rgba(6, 118, 71, 0.14),
+    transparent 62%
   );
-  animation: spin 1.6s linear infinite;
+  animation: spin 1.5s linear infinite;
 }
 
 @keyframes spin {
@@ -154,23 +154,60 @@ body {
   }
 }
 
-/* Refined completion burst ring when hitting Ready to Quote */
+/* Gentle breathing status pulse */
+@keyframes statusPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(6, 118, 71, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(6, 118, 71, 0);
+  }
+}
+
+.status-dot-live {
+  animation: statusPulse 2.4s ease-in-out infinite;
+}
+
+/* Traveling signal pulse along workflow diagram line */
+@keyframes signalTravel {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+.signal-dot {
+  animation: signalTravel 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Completion burst ring when hitting Ready to quote */
 @keyframes readyBurst {
   0% {
-    opacity: 0.65;
+    opacity: 0.7;
     transform: scale(0.92);
   }
   100% {
     opacity: 0;
-    transform: scale(1.24);
+    transform: scale(1.26);
   }
 }
 
 .ready-burst-ring {
-  animation: readyBurst 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: readyBurst 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Subtle custom scrollbars */
+/* Clean custom scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -181,29 +218,29 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cfc8b8;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #b1a792;
+  background: #94a3b8;
 }
 
 /* Accessible focus ring */
 *:focus-visible {
-  outline: 2px solid #d9462f;
+  outline: 2px solid #035388;
   outline-offset: 2px;
 }
 
 @keyframes highlightPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(217, 70, 47, 0.38);
+    box-shadow: 0 0 0 0 rgba(3, 83, 136, 0.35);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(217, 70, 47, 0);
+    box-shadow: 0 0 0 8px rgba(3, 83, 136, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(217, 70, 47, 0);
+    box-shadow: 0 0 0 0 rgba(3, 83, 136, 0);
   }
 }
 
@@ -224,7 +261,6 @@ body {
   animation: dashDraw 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Honor system reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -236,7 +272,7 @@ body {
   }
 }
 
-/* Crisp Studio Executive PDF Print Stylesheet */
+/* Clean Executive PDF Print Stylesheet */
 @media print {
   @page {
     margin: 15mm;
@@ -247,7 +283,7 @@ body {
   .desk-surface {
     background: #ffffff !important;
     background-image: none !important;
-    color: #171614 !important;
+    color: #101828 !important;
   }
 
   .no-print {
@@ -271,7 +307,7 @@ body {
   .print-card,
   .paper-card {
     break-inside: avoid;
-    border: 1px solid #d6d0c4 !important;
+    border: 1px solid #d0d5dd !important;
     box-shadow: none !important;
     background: #ffffff !important;
     margin-bottom: 14px !important;

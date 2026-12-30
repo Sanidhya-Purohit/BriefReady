@@ -59,8 +59,8 @@ export function ProgressChart({ history }: ProgressChartProps) {
       >
         <defs>
           <linearGradient id="briefreadyArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0D6E52" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#0D6E52" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#067647" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#067647" stopOpacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -74,7 +74,7 @@ export function ProgressChart({ history }: ProgressChartProps) {
               x2={width - padX}
               y1={y}
               y2={y}
-              stroke="#E2DCD0"
+              stroke="#E2E8F0"
               strokeDasharray="3 4"
               strokeWidth={1}
             />
@@ -88,7 +88,7 @@ export function ProgressChart({ history }: ProgressChartProps) {
         <path
           d={linePath}
           fill="none"
-          stroke="#0D6E52"
+          stroke="#067647"
           strokeWidth={2.5}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -102,8 +102,8 @@ export function ProgressChart({ history }: ProgressChartProps) {
               cx={p.x}
               cy={p.y}
               r={idx === points.length - 1 ? 5 : 4}
-              fill={idx === points.length - 1 ? "#0D6E52" : "#FFFDF9"}
-              stroke="#0D6E52"
+              fill={idx === points.length - 1 ? "#067647" : "#FFFFFF"}
+              stroke="#067647"
               strokeWidth={2.2}
             />
             <text

@@ -16,6 +16,7 @@ import type {
   SessionSnapshot,
 } from "@/lib/core/schema";
 import { ScopeGauge } from "./ScopeGauge";
+import { CoverageBar } from "./CoverageBar";
 import { DimensionMosaic } from "./DimensionMosaic";
 import { ProgressChart } from "./ProgressChart";
 import { STUDIO_EASE } from "./motion/presets";
@@ -160,6 +161,14 @@ export function ReadinessHeader({
           </span>
         )}
       </div>
+
+      {/* Animated Stacked Proportion Bar */}
+      <CoverageBar
+        confirmed={readiness.confirmedCount}
+        unclear={readiness.unclearCount}
+        missing={readiness.missingCount}
+        total={readiness.totalDimensions}
+      />
 
       {/* Interactive Scope Mosaic Grid */}
       <DimensionMosaic items={analysis.auditItems} onSelectItem={onJumpToItem} />

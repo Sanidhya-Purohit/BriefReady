@@ -60,27 +60,27 @@ const SAMPLE_META: Record<
 > = {
   sample_web: {
     subtitle: "Vague studio website request",
-    tag: "10% → 90% demo",
+    tag: "10% → 90%",
     icon: Globe,
-    tint: "bg-[#FDF0EC] text-[#D9462F] border-[#F5C9BE]",
+    tint: "bg-[#EEF6FC] text-[#035388] border-[#B8DCF5]",
   },
   sample_design: {
     subtitle: "Messy WhatsApp coffee rebrand",
-    tag: "Timestamps",
+    tag: "Chat dump",
     icon: Palette,
-    tint: "bg-[#FEF6E4] text-[#A65F04] border-[#F2D38A]",
+    tint: "bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]",
   },
   sample_video: {
     subtitle: "Short-form launch reels",
     tag: "Budget cited",
     icon: Clapperboard,
-    tint: "bg-[#E9F6F0] text-[#0D6E52] border-[#ADDBC9]",
+    tint: "bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]",
   },
   sample_mobile: {
     subtitle: "Coaching app with contact info",
     tag: "Privacy mask",
     icon: Smartphone,
-    tint: "bg-[#F2EFFA] text-[#5B3CA6] border-[#D9D0F2]",
+    tint: "bg-[#FFF1F3] text-[#C01048] border-[#FECDD6]",
   },
 };
 
@@ -391,7 +391,7 @@ export function SourcePane({
                   type="checkbox"
                   checked={piiMasked}
                   onChange={(e) => onPiiMaskedChange(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-line-strong accent-[#0D6E52]"
+                  className="h-3.5 w-3.5 rounded border-line-strong accent-[#067647]"
                 />
                 <ShieldCheck className="h-3.5 w-3.5 text-confirmed-fg" aria-hidden="true" />
                 <span>Hide contact info locally</span>
@@ -403,7 +403,7 @@ export function SourcePane({
                       type="checkbox"
                       checked={maskHandles}
                       onChange={(e) => onMaskHandlesChange(e.target.checked)}
-                      className="h-3 w-3 rounded accent-[#0D6E52]"
+                      className="h-3 w-3 rounded accent-[#067647]"
                     />
                     <span>Also mask @handles</span>
                   </label>
@@ -477,7 +477,7 @@ export function SourcePane({
                   <SpotlightCard
                     as="button"
                     onClick={() => onLoadSample(sample)}
-                    spotlightColor="rgba(217, 70, 47, 0.09)"
+                    spotlightColor="rgba(3, 83, 136, 0.08)"
                     className={`paper-card paper-card-hover w-full rounded-xl p-3 text-left ${
                       selected ? "ring-2 ring-brand border-brand" : ""
                     }`}

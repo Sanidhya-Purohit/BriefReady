@@ -22,7 +22,7 @@ export function ReviewSkeleton() {
       {/* Readiness Header Skeleton */}
       <div className="paper-card rounded-2xl p-6 space-y-5">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <div className="mx-auto sm:mx-0 h-[132px] w-[132px] rounded-full border-[11px] border-[#ece6d9] relative overflow-hidden">
+          <div className="mx-auto sm:mx-0 h-[132px] w-[132px] rounded-full border-[11px] border-[#e6ecf2] relative overflow-hidden">
             <div className="skeleton-shimmer absolute inset-0 rounded-full" />
           </div>
           <div className="flex-1 space-y-3">

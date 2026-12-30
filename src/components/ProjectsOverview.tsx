@@ -187,7 +187,7 @@ export function ProjectsOverview({
             >
               <SpotlightCard
                 as="article"
-                spotlightColor="rgba(217, 70, 47, 0.07)"
+                spotlightColor="rgba(3, 83, 136, 0.065)"
                 className={`paper-card paper-card-hover flex h-full flex-col justify-between rounded-2xl p-5 ${
                   isActive ? "ring-2 ring-brand border-brand" : ""
                 }`}

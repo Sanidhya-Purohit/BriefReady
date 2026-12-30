@@ -572,7 +572,7 @@ export default function BriefReadyPage() {
 
   const currentStep = !activeProject.analysis
     ? 1
-    : readiness?.gate === "safe_to_quote"
+    : activeTab === "brief" || readiness?.gate === "safe_to_quote"
       ? 4
       : activeTab === "reply"
         ? 3
@@ -604,9 +604,9 @@ export default function BriefReadyPage() {
         <div className="no-print border-b border-unclear-border bg-unclear-bg">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2 px-4 py-2 text-xs text-[#6b3d00] sm:px-7">
             <AlertCircle className="h-3.5 w-3.5 shrink-0 text-unclear-fg" aria-hidden="true" />
-            <span className="font-semibold">Offline checking mode</span>
-            <span className="text-[#8a5205]">
-              — Works locally for text. Add a Gemini API key in <code className="font-mono">.env.local</code> for screenshot and PDF reading.
+            <span className="font-semibold">Text mode active</span>
+            <span className="text-[#93370d]">
+              — Paste messages or upload text/DOCX files directly. Live setup enables screenshot and PDF reading.
             </span>
           </div>
         </div>
@@ -648,7 +648,7 @@ export default function BriefReadyPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-2 text-[11.5px] font-medium text-ink-muted shadow-xs">
-                    {["Paste message", "Check gaps", "Send note", "Quote"].map((step, idx) => (
+                    {["Paste message", "Review", "Client note", "Brief & PDF"].map((step, idx) => (
                       <span key={step} className="inline-flex items-center gap-1.5">
                         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-surface-warm font-mono text-[10px] font-bold text-ink border border-line">
                           {idx + 1}
@@ -670,9 +670,9 @@ export default function BriefReadyPage() {
                 <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-[11.5px] shadow-xs">
                   {[
                     { num: 1, label: "Message" },
-                    { num: 2, label: "Review gaps" },
+                    { num: 2, label: "Review" },
                     { num: 3, label: "Client note" },
-                    { num: 4, label: "Ready to quote" },
+                    { num: 4, label: "Brief & PDF" },
                   ].map((s, idx) => {
                     const done = s.num < currentStep;
                     const active = s.num === currentStep;
@@ -821,7 +821,7 @@ export default function BriefReadyPage() {
                       />
                     </div>
 
-                    {/* Animated Shared-Element Workspace Tabs */}
+                    {/* Animated Shared-Element Workspace Tabs — Real Freelancer Flow Order */}
                     <div className="no-print paper-card rounded-full p-0.5">
                       <SlidingPillGroup<WorkspaceTab>
                         layoutId="workspace-tab-pill"
@@ -839,12 +839,6 @@ export default function BriefReadyPage() {
                             icon: FileSearch,
                           },
                           {
-                            key: "brief",
-                            label: "Brief & PDF",
-                            badge: activeProject.analysis.deliverablesChecklist.length,
-                            icon: ClipboardCheck,
-                          },
-                          {
                             key: "reply",
                             label: "Client note",
                             badge: Math.min(
@@ -853,6 +847,12 @@ export default function BriefReadyPage() {
                               5
                             ),
                             icon: MessageSquareQuote,
+                          },
+                          {
+                            key: "brief",
+                            label: "Brief & PDF",
+                            badge: activeProject.analysis.deliverablesChecklist.length,
+                            icon: ClipboardCheck,
                           },
                         ]}
                       />

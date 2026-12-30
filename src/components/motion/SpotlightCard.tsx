@@ -18,7 +18,7 @@ interface SpotlightCardProps {
 export function SpotlightCard({
   children,
   className = "",
-  spotlightColor = "rgba(217, 70, 47, 0.08)",
+  spotlightColor = "rgba(3, 83, 136, 0.075)",
   onClick,
   as = "div",
   title,

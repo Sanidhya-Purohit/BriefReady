@@ -19,12 +19,12 @@ export function MiniReadinessRing({
 
   const color =
     statusKey === "ready"
-      ? "#0D6E52"
+      ? "#067647"
       : statusKey === "waiting"
         ? pct >= 70
-          ? "#A65F04"
-          : "#B41D42"
-        : "#A8A092";
+          ? "#B54708"
+          : "#C01048"
+        : "#98A2B3";
 
   return (
     <div
@@ -38,7 +38,7 @@ export function MiniReadinessRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#ECE6D9"
+          stroke="#E6ECF2"
           strokeWidth={stroke}
         />
         {score !== null && score > 0 && (

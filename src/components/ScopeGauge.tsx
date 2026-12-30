@@ -70,7 +70,7 @@ export function ScopeGauge({
             cy={center}
             r={radius}
             fill="none"
-            stroke="#ECE6D9"
+            stroke="#E6ECF2"
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={`${trackLength} ${circumference}`}
@@ -82,7 +82,7 @@ export function ScopeGauge({
               cy={center}
               r={radius}
               fill="none"
-              stroke="#E7A5B6"
+              stroke="#EC8BA6"
               strokeWidth={strokeWidth}
               strokeLinecap="butt"
               strokeDasharray={`${missingLen} ${circumference}`}
@@ -100,7 +100,7 @@ export function ScopeGauge({
               cy={center}
               r={radius}
               fill="none"
-              stroke="#E5A22E"
+              stroke="#E59A1A"
               strokeWidth={strokeWidth}
               strokeLinecap="butt"
               strokeDasharray={`${unclearLen} ${circumference}`}
@@ -118,7 +118,7 @@ export function ScopeGauge({
               cy={center}
               r={radius}
               fill="none"
-              stroke="#0D6E52"
+              stroke="#067647"
               strokeWidth={strokeWidth + 1.5}
               strokeLinecap="round"
               strokeDasharray={`${confirmedLen} ${circumference}`}
@@ -142,7 +142,7 @@ export function ScopeGauge({
               y1={center + Math.sin(angleRad) * rInner}
               x2={center + Math.cos(angleRad) * rOuter}
               y2={center + Math.sin(angleRad) * rOuter}
-              stroke="#C9C0AD"
+              stroke="#CBD5E1"
               strokeWidth={1.5}
               strokeLinecap="round"
             />

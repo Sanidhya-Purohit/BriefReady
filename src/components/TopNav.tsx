@@ -71,8 +71,8 @@ export function TopNav({
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
                 <rect x="4" y="3.5" width="13" height="17" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
                 <path d="M7.5 8.5h6M7.5 12h4.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                <circle cx="17.5" cy="17.5" r="4" fill="#D9462F" />
-                <path d="M15.8 17.5l1.1 1.1 2.2-2.2" stroke="#FFFDF9" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="17.5" cy="17.5" r="4" fill="#035388" />
+                <path d="M15.8 17.5l1.1 1.1 2.2-2.2" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
             <span className="hidden font-display text-[19px] font-semibold tracking-tight text-ink sm:inline">
@@ -117,17 +117,19 @@ export function TopNav({
               className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-warm px-2.5 py-1 text-[11px] font-medium text-ink-muted"
               title={
                 effectiveMode === "gemini"
-                  ? `Live analysis active (${serverModel})`
-                  : "Offline mode — add a Gemini API key in .env.local for image/PDF reading"
+                  ? `Connected (${serverModel})`
+                  : "Local text mode active"
               }
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  effectiveMode === "gemini" ? "bg-confirmed-fg" : "bg-unclear-fg"
+                  effectiveMode === "gemini"
+                    ? "bg-confirmed-fg status-dot-live"
+                    : "bg-unclear-fg"
                 }`}
                 aria-hidden="true"
               />
-              <span>{effectiveMode === "gemini" ? "Live" : "Offline mode"}</span>
+              <span>{effectiveMode === "gemini" ? "Live" : "Text mode"}</span>
             </span>
           )}
 

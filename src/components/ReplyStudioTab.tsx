@@ -194,7 +194,7 @@ export function ReplyStudioTab({
         {/* Action Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
           <span className="text-[11.5px] text-ink-subtle">
-            Ready to send as-is — no fill-in blanks
+            Switch to Edit text anytime to adjust the wording
           </span>
 
           <div className="flex items-center gap-2">
@@ -250,7 +250,7 @@ export function ReplyStudioTab({
                   type="checkbox"
                   checked={q.includeInReply}
                   onChange={() => onToggleQuestion(q.id)}
-                  className="h-4 w-4 shrink-0 rounded accent-[#D9462F]"
+                  className="h-4 w-4 shrink-0 rounded accent-[#035388]"
                   aria-label={`Include question: ${q.question}`}
                 />
                 <span
