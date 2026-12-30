@@ -78,7 +78,7 @@ function summarizeContextClause(analysis: AnalysisResult): string {
   if (isGeneric) {
     return `your ${analysis.detectedDomainLabel.toLowerCase()} project`;
   }
-  return title.charAt(0).toLowerCase() + title.slice(1);
+  return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
 /**

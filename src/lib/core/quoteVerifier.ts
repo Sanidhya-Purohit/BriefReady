@@ -262,6 +262,33 @@ export function detectVagueTerms(
 }
 
 /**
+ * Matches either a single verbatim quote or an ellipsis-joined quote ("..." or "…").
+ * For multi-segment quotes, EVERY non-empty segment must exist verbatim in `source`;
+ * returns the first segment's exact span when all segments match, or null otherwise.
+ */
+function findVerbatimOrEllipsisSpan(
+  source: string,
+  quote: string,
+  spanSource: QuoteSource = "original"
+): QuoteSpan | null {
+  const rawSegments = quote.split(/(?:\.{3}|…)+/);
+  const segments = rawSegments
+    .map((s) => s.trim())
+    .filter((s) => normalizeQuery(s).length >= 2);
+
+  if (segments.length === 0) return null;
+
+  let firstSpan: QuoteSpan | null = null;
+  for (const segment of segments) {
+    const segSpan = findVerbatimSpan(source, segment, spanSource);
+    if (!segSpan) return null;
+    if (!firstSpan) firstSpan = segSpan;
+  }
+
+  return firstSpan;
+}
+
+/**
  * Post-processes every AuditItem against source text (and optional follow-up transcript).
  * - Verifies verbatim quotes deterministically with exact highlight offsets.
  * - Flags fabricated/mismatched quotes as `quoteVerified: false` + `Unverified Quote`.
@@ -322,12 +349,12 @@ export function verifyAuditItems(
     let span: QuoteSpan | null = null;
     if (isFollowUp && followUpSource) {
       span =
-        findVerbatimSpan(followUpSource, quote, "followup") ??
-        findVerbatimSpan(originalSource, quote, "original");
+        findVerbatimOrEllipsisSpan(followUpSource, quote, "followup") ??
+        findVerbatimOrEllipsisSpan(originalSource, quote, "original");
     } else {
       span =
-        findVerbatimSpan(originalSource, quote, "original") ??
-        (followUpSource ? findVerbatimSpan(followUpSource, quote, "followup") : null);
+        findVerbatimOrEllipsisSpan(originalSource, quote, "original") ??
+        (followUpSource ? findVerbatimOrEllipsisSpan(followUpSource, quote, "followup") : null);
     }
 
     // Extract vague terms actually present inside this item's quote

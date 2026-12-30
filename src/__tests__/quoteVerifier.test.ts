@@ -99,4 +99,44 @@ describe("quoteVerifier", () => {
     expect(result.items[0]?.quoteVerified).toBe(true);
     expect(result.items[0]?.provenance).toBe("Confirmed (Manual)");
   });
+
+  it("verifies ellipsis-joined verbatim quotes only when ALL segments match verbatim", () => {
+    const source =
+      "Hey! We need a fresh clean logo and full brand refresh for our coffee roastery ASAP. Need Figma files and SVG/PNG exports so our printer can use them.";
+
+    const validEllipsis: AuditItem = {
+      id: "e1",
+      dimensionId: "design_deliverables_formats",
+      dimension: "Deliverables & File Formats",
+      status: "Confirmed",
+      summary: "Logo refresh, Figma files, SVG/PNG exports",
+      verbatimQuote: "fresh clean logo and full brand refresh ... Need Figma files and SVG/PNG exports",
+      quoteVerified: false,
+      quoteSpan: null,
+      riskExplanation: "",
+      reworkRisk: "High",
+      isBlocker: true,
+      suggestedOptions: [],
+      provenance: "Confirmed (AI)",
+      detectedVagueTerms: [],
+    };
+
+    const invalidEllipsis: AuditItem = {
+      ...validEllipsis,
+      id: "e2",
+      verbatimQuote: "fresh clean logo and full brand refresh … budget is $5,000",
+    };
+
+    const resValid = verifyAuditItems([validEllipsis], source);
+    expect(resValid.items[0]?.quoteVerified).toBe(true);
+    expect(resValid.items[0]?.provenance).toBe("Confirmed (AI)");
+    expect(resValid.items[0]?.quoteSpan).not.toBeNull();
+    expect(resValid.summary.verifiedQuotes).toBe(1);
+
+    const resInvalid = verifyAuditItems([invalidEllipsis], source);
+    expect(resInvalid.items[0]?.quoteVerified).toBe(false);
+    expect(resInvalid.items[0]?.provenance).toBe("Unverified Quote");
+    expect(resInvalid.items[0]?.quoteSpan).toBeNull();
+    expect(resInvalid.summary.unverifiedQuotes).toBe(1);
+  });
 });

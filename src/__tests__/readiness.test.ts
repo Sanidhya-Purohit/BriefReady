@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateReadiness } from "@/lib/core/readiness";
+import { calculateReadiness, getEffectiveStatus, isKeyItemOpen } from "@/lib/core/readiness";
 import type { AuditItem } from "@/lib/core/schema";
 
 function makeItem(overrides: Partial<AuditItem>): AuditItem {
@@ -59,5 +59,45 @@ describe("calculateReadiness", () => {
     const metrics = calculateReadiness(items);
     expect(metrics.score).toBe(90);
     expect(metrics.gate).toBe("safe_to_quote");
+  });
+
+  it("derives unified effective status and open key-item flag when a Confirmed quote is unverified", () => {
+    const unverifiedBlocker = makeItem({
+      dimensionId: "design_deliverables_formats",
+      dimension: "Deliverables & File Formats",
+      status: "Confirmed",
+      quoteVerified: false,
+      provenance: "Unverified Quote",
+      isBlocker: true,
+    });
+    const verifiedConfirmed = makeItem({
+      dimensionId: "design_budget",
+      status: "Confirmed",
+      quoteVerified: true,
+      provenance: "Confirmed (AI)",
+      isBlocker: true,
+    });
+    const missingOptional = makeItem({
+      dimensionId: "design_usage_rights",
+      status: "Missing",
+      isBlocker: false,
+    });
+
+    expect(getEffectiveStatus(unverifiedBlocker)).toBe("Unclear");
+    expect(isKeyItemOpen(unverifiedBlocker)).toBe(true);
+    expect(getEffectiveStatus(verifiedConfirmed)).toBe("Confirmed");
+    expect(isKeyItemOpen(verifiedConfirmed)).toBe(false);
+    expect(getEffectiveStatus(missingOptional)).toBe("Missing");
+    expect(isKeyItemOpen(missingOptional)).toBe(false);
+
+    const metrics = calculateReadiness([
+      unverifiedBlocker,
+      verifiedConfirmed,
+      missingOptional,
+    ]);
+    expect(metrics.confirmedCount).toBe(1);
+    expect(metrics.unclearCount).toBe(1);
+    expect(metrics.missingCount).toBe(1);
+    expect(metrics.unresolvedBlockers).toBe(1);
   });
 });

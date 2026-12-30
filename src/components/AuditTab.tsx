@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { AuditItem, AuditStatus, QuoteSpan } from "@/lib/core/schema";
+import { getEffectiveStatus, isKeyItemOpen } from "@/lib/core/readiness";
 import { ProvenanceBadge, ReworkRiskBadge, StatusBadge } from "./StatusBadge";
 import { SlidingPillGroup } from "./motion/SlidingPillGroup";
 import { STUDIO_EASE } from "./motion/presets";
@@ -44,17 +45,19 @@ export function AuditTab({
 
   const counts = {
     All: items.length,
-    Confirmed: items.filter((i) => i.status === "Confirmed").length,
-    Unclear: items.filter((i) => i.status === "Unclear").length,
-    Missing: items.filter((i) => i.status === "Missing").length,
+    Confirmed: items.filter((i) => getEffectiveStatus(i) === "Confirmed").length,
+    Unclear: items.filter((i) => getEffectiveStatus(i) === "Unclear").length,
+    Missing: items.filter((i) => getEffectiveStatus(i) === "Missing").length,
   };
 
   const filtered =
-    filter === "All" ? items : items.filter((i) => i.status === filter);
+    filter === "All"
+      ? items
+      : items.filter((i) => getEffectiveStatus(i) === filter);
 
   const openEditor = (item: AuditItem) => {
     setEditingId(item.id);
-    setDraftValue(item.status === "Missing" ? "" : item.summary);
+    setDraftValue(getEffectiveStatus(item) === "Missing" ? "" : item.summary);
   };
 
   const submitManual = (itemId: string) => {
@@ -89,15 +92,17 @@ export function AuditTab({
       ) : (
         <div className="space-y-3">
           {filtered.map((item, idx) => {
+            const effectiveStatus = getEffectiveStatus(item);
+            const openKeyItem = isKeyItemOpen(item);
             const isEditing = editingId === item.id;
             const isFocused = focusedItemId === item.id;
             const isNewFollowUp =
               item.provenance === "Confirmed (Follow-Up)" && item.updatedInRound;
 
             const leftStripe =
-              item.status === "Confirmed" && item.quoteVerified
+              effectiveStatus === "Confirmed"
                 ? "before:bg-confirmed-fg"
-                : item.status === "Unclear"
+                : effectiveStatus === "Unclear"
                   ? "before:bg-unclear-fg"
                   : "before:bg-missing-fg";
 
@@ -127,12 +132,12 @@ export function AuditTab({
                       <h3 className="text-[14.5px] font-bold tracking-tight text-ink">
                         {item.dimension}
                       </h3>
-                      {item.isBlocker && item.status !== "Confirmed" && (
+                      {openKeyItem && (
                         <span className="rounded-full bg-missing-bg px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-missing-fg border border-missing-border">
                           Key item
                         </span>
                       )}
-                      {isNewFollowUp && (
+                      {isNewFollowUp && effectiveStatus === "Confirmed" && (
                         <span className="rounded-full bg-confirmed-fg px-2 py-0.5 text-[10px] font-semibold text-white">
                           Just confirmed
                         </span>
@@ -143,13 +148,13 @@ export function AuditTab({
                       <ReworkRiskBadge risk={item.reworkRisk} />
                     </div>
                   </div>
-                  <StatusBadge status={item.status} compact />
+                  <StatusBadge status={effectiveStatus} compact />
                 </div>
 
                 {/* Summary */}
                 <p
                   className={`mt-3 text-[13.5px] leading-relaxed ${
-                    item.status === "Missing"
+                    effectiveStatus === "Missing"
                       ? "italic text-missing-fg/90 font-medium"
                       : "text-ink"
                   }`}
@@ -194,7 +199,7 @@ export function AuditTab({
                 )}
 
                 {/* Why It Matters */}
-                {item.riskExplanation && item.status !== "Confirmed" && (
+                {item.riskExplanation && effectiveStatus !== "Confirmed" && (
                   <div className="mt-3 flex items-start gap-2 rounded-xl border border-unclear-border/70 bg-unclear-bg/55 px-3.5 py-2.5 text-[12px] leading-snug text-[#6b3d00]">
                     <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-unclear-fg" aria-hidden="true" />
                     <span>{item.riskExplanation}</span>
@@ -202,7 +207,7 @@ export function AuditTab({
                 )}
 
                 {/* Confirm Manually Button */}
-                {item.status !== "Confirmed" && !isEditing && (
+                {effectiveStatus !== "Confirmed" && !isEditing && (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
                     <span className="text-[11.5px] text-ink-subtle">
                       Already agreed on a call?

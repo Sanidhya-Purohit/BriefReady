@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { AuditItem } from "@/lib/core/schema";
 import { Check, HelpCircle, Minus } from "lucide-react";
+import { getEffectiveStatus } from "@/lib/core/readiness";
+import type { AuditItem } from "@/lib/core/schema";
 
 interface DimensionMosaicProps {
   items: AuditItem[];
@@ -23,15 +24,14 @@ export function DimensionMosaic({ items, onSelectItem }: DimensionMosaicProps) {
 
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
         {items.map((item) => {
-          const isVerified =
-            item.status === "Confirmed" &&
-            (item.quoteVerified || item.provenance === "Confirmed (Manual)");
+          const effectiveStatus = getEffectiveStatus(item);
 
-          const classes = isVerified
-            ? "border-confirmed-border bg-confirmed-bg text-confirmed-fg hover:bg-[#d8efe5]"
-            : item.status === "Unclear"
-              ? "border-unclear-border bg-unclear-bg text-unclear-fg hover:bg-[#fcecc7]"
-              : "border-missing-border bg-missing-bg/70 text-missing-fg hover:bg-[#f9dce4]";
+          const classes =
+            effectiveStatus === "Confirmed"
+              ? "border-confirmed-border bg-confirmed-bg text-confirmed-fg hover:bg-[#d8efe5]"
+              : effectiveStatus === "Unclear"
+                ? "border-unclear-border bg-unclear-bg text-unclear-fg hover:bg-[#fcecc7]"
+                : "border-missing-border bg-missing-bg/70 text-missing-fg hover:bg-[#f9dce4]";
 
           const shortLabel = item.dimension
             .replace("Project ", "")
@@ -51,12 +51,12 @@ export function DimensionMosaic({ items, onSelectItem }: DimensionMosaicProps) {
               whileTap={{ scale: 0.97 }}
               onClick={() => onSelectItem(item)}
               className={`group flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-left transition-colors ${classes}`}
-              title={`${item.dimension}: ${item.status} — ${item.summary}`}
+              title={`${item.dimension}: ${effectiveStatus} — ${item.summary}`}
             >
               <span className="shrink-0">
-                {isVerified ? (
+                {effectiveStatus === "Confirmed" ? (
                   <Check className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
-                ) : item.status === "Unclear" ? (
+                ) : effectiveStatus === "Unclear" ? (
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 ) : (
                   <Minus className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />

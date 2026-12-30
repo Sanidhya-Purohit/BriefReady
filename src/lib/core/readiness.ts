@@ -1,10 +1,32 @@
 import type {
   AnalysisResult,
   AuditItem,
+  AuditStatus,
   BriefField,
   FollowUpDiff,
   ReadinessMetrics,
 } from "./schema";
+
+/**
+ * Single source of truth for an item's effective status after quote verification.
+ * Any AI "Confirmed" item whose quote failed verbatim verification is treated as "Unclear"
+ * across every UI surface (header, gauge, filters, tiles, card badges, and blocker counts).
+ */
+export function getEffectiveStatus(item: AuditItem): AuditStatus {
+  if (item.status === "Confirmed") {
+    return item.quoteVerified || item.provenance === "Confirmed (Manual)"
+      ? "Confirmed"
+      : "Unclear";
+  }
+  return item.status;
+}
+
+/**
+ * Single source of truth for whether an item counts as an open key item (blocker).
+ */
+export function isKeyItemOpen(item: AuditItem): boolean {
+  return item.isBlocker && getEffectiveStatus(item) !== "Confirmed";
+}
 
 /**
  * Transparent Scope Readiness Calculator.
@@ -33,18 +55,16 @@ export function calculateReadiness(auditItems: AuditItem[]): ReadinessMetrics {
   let unresolvedBlockers = 0;
 
   for (const item of auditItems) {
-    const isVerifiedConfirmed =
-      item.status === "Confirmed" &&
-      (item.quoteVerified || item.provenance === "Confirmed (Manual)");
-
-    if (isVerifiedConfirmed) {
+    const status = getEffectiveStatus(item);
+    if (status === "Confirmed") {
       confirmedCount += 1;
-    } else if (item.status === "Unclear" || (item.status === "Confirmed" && !item.quoteVerified)) {
+    } else if (status === "Unclear") {
       unclearCount += 1;
-      if (item.isBlocker) unresolvedBlockers += 1;
     } else {
       missingCount += 1;
-      if (item.isBlocker) unresolvedBlockers += 1;
+    }
+    if (isKeyItemOpen(item)) {
+      unresolvedBlockers += 1;
     }
   }
 
