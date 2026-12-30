@@ -94,7 +94,7 @@ Open `http://localhost:3000`.
 
 ### Scripts
 - `npm run dev` — Start Next.js 16 dev server (Turbopack)
-- `npm run test` — Run 7 Vitest suites / 20 tests (`quoteVerifier`, `piiScrubber`, `chatCleaner`, `readiness`, `fallbackParser`, `fileSecurity`, `workspace`)
+- `npm run test` — Run 8 Vitest suites / 23 tests (`quoteVerifier`, `piiScrubber`, `chatCleaner`, `readiness`, `fallbackParser`, `replyComposer`, `fileSecurity`, `workspace`)
 - `npm run typecheck` — Strict TypeScript check (`tsc --noEmit`)
 - `npm run lint` — ESLint check (`eslint-config-next`)
 - `npm run build` — Production build
